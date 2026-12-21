@@ -974,14 +974,18 @@ body,
     margin-top: 20px;
     justify-content: center;
     column-gap: 5px;
+    margin-bottom: 20px;
   }
 
   .turn-container {
     width: 100%;
     display: flex;
-    flex-direction: column-reverse;
-    justify-content: center;
+    flex-direction: column;
+    justify-content: flex-start;
     padding: 20px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
 
     .turn {
       display: flex;

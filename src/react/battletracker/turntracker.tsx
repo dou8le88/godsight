@@ -18,7 +18,9 @@ export function TurnTracker({
       (partyMemberIndex) => battleData['party']['members'][partyMemberIndex],
     );
 
-    const turns = Object.keys(battleData['turnData']);
+    const turns = Object.keys(battleData['turnData'])
+      .map((turnNumber) => Number(turnNumber))
+      .reverse();
 
     return (
       <>
