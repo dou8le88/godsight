@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { identity } from '../../util/functional';
 
 const debounceTime = 100;
 let debounceId = 0;
@@ -66,28 +67,41 @@ export default function SearchHandler() {
     }, debounceTime);
   }
 
-  const [matchingActions, setMatchingActions] = useState([] as Element[]);
+  const [matchingActions, setMatchingActions] = useState([] as string[]);
   const [currentActionIndex, setCurrentActionIndex] = useState(-1);
 
   function getMatchingActions() {
-    const newMatchingActions: Element[] = [];
-    const allActions = document.querySelectorAll(
-      '.action-container, .battle-summary-container, .stats-list.searchable',
-    );
+    const newMatchingActions: string[] = [];
+    const allActions = document.querySelectorAll('.action-container');
     allActions.forEach((container) => {
       if (container.checkVisibility()) {
         const regex = new RegExp(RegExp.escape(query.query), 'i');
         if (query.query != '' && regex.test(container.textContent)) {
-          newMatchingActions.push(container);
+          const attr = container.getAttribute('data-action-id');
+          if (attr) {
+            newMatchingActions.push(attr);
+          }
         }
       }
     });
 
     newMatchingActions.sort((a, b) => {
-      const aRect = a.getBoundingClientRect();
-      const bRect = b.getBoundingClientRect();
+      const [aTurnNumberString, aActionNumberString] = a.split(':');
+      const [bTurnNumberString, bActionNumberString] = b.split(':');
 
-      return aRect.top - bRect.top;
+      const [aTurnNumber, aActionNumber] = [
+        Number(aTurnNumberString),
+        Number(aActionNumberString),
+      ];
+      const [bTurnNumber, bActionNumber] = [
+        Number(bTurnNumberString),
+        Number(bActionNumberString),
+      ];
+
+      const aSortIndex = aTurnNumber * 10000 + aActionNumber;
+      const bSortIndex = bTurnNumber * 10000 + bActionNumber;
+
+      return bSortIndex - aSortIndex;
     });
     return newMatchingActions;
   }
@@ -96,26 +110,32 @@ export default function SearchHandler() {
     return className.replace(' highlighted', '').replace(' selected', '');
   }
 
-  useEffect(() => {
+  const updateMatchingActions = useEffectEvent(() => {
+    const allActions = document.querySelectorAll('.action-container');
+
     // clear any old search data
-    matchingActions.forEach((container) => {
+    allActions.forEach((container) => {
       container.className = clearSearchClassName(container.className);
     });
     const newMatchingActions = getMatchingActions();
 
-    if (newMatchingActions.length > 0) {
-      const firstInOrBelowViewIndex = newMatchingActions.findIndex(
+    const newMatchingActionElements = newMatchingActions
+      .map((actionId) =>
+        document.querySelector(
+          `.action-container[data-action-id="${actionId}"]`,
+        ),
+      )
+      .filter(identity) as Element[];
+
+    if (newMatchingActionElements.length > 0) {
+      const firstInOrBelowViewIndex = newMatchingActionElements.findIndex(
         (container) => {
           const rect = container.getBoundingClientRect();
-          return (
-            rect.top >= 0 && rect.left >= 0 //&&
-            //rect.bottom <= (window.innerHeight || document.documentElement.clientHeight) && /* or $(window).height() */
-            //rect.right <= (window.innerWidth || document.documentElement.clientWidth) /* or $(window).width() */
-          );
+          return rect.top >= 0 && rect.left >= 0;
         },
       );
 
-      newMatchingActions.forEach((container, index) => {
+      newMatchingActionElements.forEach((container, index) => {
         if (firstInOrBelowViewIndex == index) {
           container.className =
             clearSearchClassName(container.className) + ' highlighted selected';
@@ -127,43 +147,69 @@ export default function SearchHandler() {
       });
     }
 
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setMatchingActions(newMatchingActions);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query]);
+  });
 
   useEffect(() => {
+    // Preferring a minimal-performance-impact synchronous state
+    // update here rather than a refactor to make the search handler
+    // more aware of actions, at least for now.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    updateMatchingActions();
+  }, [query]);
+
+  const updateHighlightedActions = useEffectEvent(() => {
     if (currentActionIndex >= 0 && matchingActions.length) {
-      const matchingAction = matchingActions[currentActionIndex];
-      if (matchingAction) {
-        if (document.body.contains(matchingAction)) {
+      const matchingActionId = matchingActions[currentActionIndex];
+      if (matchingActionId) {
+        const matchingAction = document.querySelector(
+          `.action-container[data-action-id="${matchingActionId}"]`,
+        );
+        if (matchingAction && document.body.contains(matchingAction)) {
           matchingAction.scrollIntoView({
             'block': 'nearest',
           });
-          matchingActions.forEach((action) => {
-            action.className =
-              clearSearchClassName(action.className) + ' highlighted';
+          matchingActions.forEach((actionId) => {
+            const action = document.querySelector(
+              `.action-container[data-action-id="${actionId}"]`,
+            );
+            if (action) {
+              action.className =
+                clearSearchClassName(action.className) + ' highlighted';
+            }
           });
-          // eslint-disable-next-line react-hooks/immutability
+
           matchingAction.className =
             clearSearchClassName(matchingAction.className) +
             ' highlighted selected';
         } else {
-          // eslint-disable-next-line react-hooks/set-state-in-effect
           setQuery({ query: query.query });
         }
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+
+  useEffect(() => {
+    // Preferring a minimal-performance-impact synchronous state
+    // update here rather than a refactor to make the search handler
+    // more aware of actions, at least for now.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    updateHighlightedActions();
   }, [currentActionIndex, matchingActions]);
 
   function selectNext() {
     if (matchingActions.length) {
       const newIndex = (currentActionIndex + 1) % matchingActions.length;
       if (newIndex == currentActionIndex) {
-        matchingActions[currentActionIndex]?.scrollIntoView({
-          'block': 'nearest',
-        });
+        const currentMatchingActionId = matchingActions[currentActionIndex];
+        if (currentMatchingActionId) {
+          const currentMatchingAction = document.querySelector(
+            `.action-container[data-action-id="${currentMatchingActionId}"]`,
+          );
+          currentMatchingAction?.scrollIntoView({
+            'block': 'nearest',
+          });
+        }
       } else {
         setCurrentActionIndex(newIndex);
       }
@@ -177,9 +223,15 @@ export default function SearchHandler() {
           ? matchingActions.length - 1
           : currentActionIndex - 1;
       if (newIndex == currentActionIndex) {
-        matchingActions[currentActionIndex]?.scrollIntoView({
-          'block': 'nearest',
-        });
+        const currentMatchingActionId = matchingActions[currentActionIndex];
+        if (currentMatchingActionId) {
+          const currentMatchingAction = document.querySelector(
+            `.action-container[data-action-id="${currentMatchingActionId}"]`,
+          );
+          currentMatchingAction?.scrollIntoView({
+            'block': 'nearest',
+          });
+        }
       } else {
         setCurrentActionIndex(newIndex);
       }
@@ -223,7 +275,12 @@ export default function SearchHandler() {
         onKeyDown={(e) => {
           if (e.key == 'Enter') {
             if (
-              matchingActions.some((a) => !document.body.contains(a)) ||
+              matchingActions.some(
+                (actionId) =>
+                  !document.querySelector(
+                    `.action-container[data-action-id="${actionId}"]`,
+                  ),
+              ) ||
               getMatchingActions().length != matchingActions.length
             ) {
               setQueryDebounced(query.query);
