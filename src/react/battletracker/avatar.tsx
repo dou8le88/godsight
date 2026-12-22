@@ -1,6 +1,6 @@
 import { Actor } from '../../gbf/battletypes/scenariodata/mechanics/actor';
 import { GameElementHelper } from '../../gbf/battletypes/scenariodata/mechanics/element';
-import { CharacterSnapshot } from '../../godsight/battletypes/battlestateaction';
+import { CharacterSnapshot } from '../../godsight/battletypes/battlesnapshot';
 import { GodsightPartyMemberData } from '../../godsight/battletypes/partyformationdata';
 import { GameLanguage } from '../../godsight/settings/godsightsettings';
 import { useGodsightSettings } from '../../godsight/settings/usegodsightsettings';
@@ -10,10 +10,12 @@ export default function Avatar({
   characterData,
   backline,
   showName,
+  disableHpBarAnimation,
 }: {
   characterData: GodsightPartyMemberData | CharacterSnapshot;
   backline?: boolean;
   showName?: boolean;
+  disableHpBarAnimation?: boolean;
 }) {
   const settings = useGodsightSettings();
 
@@ -90,6 +92,7 @@ export default function Avatar({
         actor={Actor.PLAYER}
         currentHp={characterData['hp']}
         maxHp={characterData['hpMax']}
+        animateHpChange={!disableHpBarAnimation}
       />
     </div>
   );

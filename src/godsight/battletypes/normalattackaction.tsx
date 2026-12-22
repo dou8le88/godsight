@@ -7,6 +7,7 @@ import { JSX } from 'react/jsx-runtime';
 import { BattleActionHelper } from './battleactionhelper';
 import { assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
+import { GodsightBattleSnapshot } from './battlesnapshot';
 
 export class NormalAttackAction extends BattleAction {
   public actionType: ActionType = ActionType.NORMAL_ATTACK;
@@ -19,6 +20,7 @@ export class NormalAttackAction extends BattleAction {
     public partySize: number,
     public beforeBossTurn: boolean,
     public damageInstances: DamageInstance[],
+    public battleState: GodsightBattleSnapshot,
   ) {
     super();
   }
@@ -108,6 +110,7 @@ export class NormalAttackAction extends BattleAction {
         assertNotNullOrUndefined(json['partySize'] as number),
         assertNotNullOrUndefined(json['beforeBossTurn'] as boolean),
         assertNotNullOrUndefined(json['damageInstances'] as DamageInstance[]),
+        assertNotNullOrUndefined(json['battleState'] as GodsightBattleSnapshot),
       );
     } else {
       console.error(`SingularNormalAttackAction.fromJSON called on ${json}`);

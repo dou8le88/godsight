@@ -7,6 +7,7 @@ import {
 } from './partyformationdata';
 import { TurnData } from './turndata';
 import { GodsightSummonData } from './summondata';
+import { GodsightBattleSnapshot } from './battlesnapshot';
 
 export interface GodsightBattleData {
   'raidId': number;
@@ -36,4 +37,5 @@ export interface GodsightBattleData {
   'boss': GodsightBossData[];
   'battleStats': BattleStats;
   'turnData': Record<number | string, TurnData>;
+  'battleStartSnapshot': GodsightBattleSnapshot;
 }

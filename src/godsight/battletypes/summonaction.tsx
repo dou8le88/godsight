@@ -9,6 +9,7 @@ import { assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
 import { GameElementHelper } from '../../gbf/battletypes/scenariodata/mechanics/element';
 import { AbilityAction } from './abilityaction';
+import { GodsightBattleSnapshot } from './battlesnapshot';
 
 export class SummonAction extends BattleAction {
   public actionType: ActionType = ActionType.CALLED_SUMMON;
@@ -21,6 +22,7 @@ export class SummonAction extends BattleAction {
     public partySize: number,
     public beforeBossTurn: boolean,
     public damageInstances: DamageInstance[],
+    public battleState: GodsightBattleSnapshot,
     public subactions: BattleAction[],
     public trueSummonHitCount: number | undefined,
   ) {
@@ -189,6 +191,7 @@ export class SummonAction extends BattleAction {
         assertNotNullOrUndefined(json['partySize'] as number),
         assertNotNullOrUndefined(json['beforeBossTurn'] as boolean),
         assertNotNullOrUndefined(json['damageInstances'] as DamageInstance[]),
+        assertNotNullOrUndefined(json['battleState'] as GodsightBattleSnapshot),
         (json['subactions'] as Record<string, unknown>[]).map((action) => {
           return BattleActionParser.fromJSON(action);
         }) as BattleAction[],

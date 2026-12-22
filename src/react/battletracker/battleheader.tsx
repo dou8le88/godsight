@@ -1,0 +1,103 @@
+import { Actor } from '../../gbf/battletypes/scenariodata/mechanics/actor';
+import { GodsightBattleData } from '../../godsight/battletypes/battledata';
+import {
+  BossSnapshot,
+  GodsightBattleSnapshot,
+} from '../../godsight/battletypes/battlesnapshot';
+import { GodsightBossData } from '../../godsight/battletypes/bossdata';
+import { StatsUpdateHelper } from '../../godsight/battletypes/stats';
+import { useGodsightSettings } from '../../godsight/settings/usegodsightsettings';
+import { HpBar } from './hpbar';
+
+export function BattleHeader({
+  battleData,
+  snapshotOverride,
+}: {
+  battleData: GodsightBattleData;
+  snapshotOverride?: GodsightBattleSnapshot;
+}) {
+  const settings = useGodsightSettings();
+
+  const bossName =
+    snapshotOverride !== undefined
+      ? snapshotOverride['bosses'][0]['name']
+      : battleData['boss'][0]['name'];
+
+  const currentWave =
+    snapshotOverride !== undefined
+      ? snapshotOverride['wave']
+      : battleData['currentWave'];
+  const waveCount =
+    battleData['totalWaves'] > 1
+      ? ` (${currentWave}/${battleData['totalWaves']})`
+      : '';
+
+  const isMissingAbilities =
+    battleData['abilityTurns'].length <
+    (battleData['abilityTurns'].at(-1) || 0) + 1;
+  const isMissingFinishedTurns: boolean =
+    battleData['turnsWithSkippedOrRecordedAttackActions'].length <
+    battleData['currentTurn'] - 1;
+  const failedToParseActions = battleData['skippedActionsDueToParseErrors'];
+  const totalDamage = StatsUpdateHelper.getTotalDamage(
+    battleData['battleStats']['generalStats'],
+  ).totalDamage;
+
+  const initialDpmDivisor =
+    (battleData['lastUpdated'] - battleData['firstRecorded']) / 1000 / 60;
+  const dpmDivisor = initialDpmDivisor > 1 ? initialDpmDivisor : 1;
+
+  let missingInfoWarningText =
+    'Missing battle data detected. The stats and actions shown may not match the ingame battle log due to the following errors:';
+
+  if (isMissingAbilities) {
+    missingInfoWarningText +=
+      ' One or more missing ability uses were detected.';
+  }
+  if (isMissingFinishedTurns) {
+    missingInfoWarningText += ' Some turns are missing an "Attack" action.';
+  }
+  if (failedToParseActions) {
+    missingInfoWarningText +=
+      ' Some battle actions failed schema validation (this is a bug with the extension, please report it).';
+  }
+
+  return (
+    <div className="battle-metadata">
+      <div className="boss-name">
+        Vs. {bossName}
+        {waveCount}{' '}
+        {isMissingAbilities ||
+        isMissingFinishedTurns ||
+        failedToParseActions ? (
+          <span
+            className="missing-info-warning"
+            title={missingInfoWarningText}
+          >
+            ⚠
+          </span>
+        ) : (
+          <></>
+        )}
+      </div>
+      {(snapshotOverride?.['bosses'] || battleData['boss']).map(
+        (boss: BossSnapshot | GodsightBossData, idx) => (
+          <HpBar
+            key={idx}
+            currentHp={boss['hpCurrent']}
+            maxHp={boss['hpMax']}
+            actor={Actor.BOSS}
+            animateHpChange={snapshotOverride === undefined}
+          />
+        ),
+      )}
+      {settings['displayDPM'] ? (
+        <div className="dpm-calculation">
+          {Math.round(totalDamage / dpmDivisor).toLocaleString()} DPM
+        </div>
+      ) : (
+        <></>
+      )}
+    </div>
+  );
+}

@@ -22,6 +22,7 @@ export default function Turn({
             key={idx}
             idx={idx}
             action={action}
+            actionId={`${turnNumber}:${idx}`}
           />
         ))}
       </div>

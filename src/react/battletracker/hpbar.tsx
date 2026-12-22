@@ -5,10 +5,12 @@ export function HpBar({
   currentHp,
   maxHp,
   actor,
+  animateHpChange = true,
 }: {
   currentHp: number;
   maxHp: number;
   actor: Actor;
+  animateHpChange?: boolean;
 }) {
   if (currentHp > maxHp) {
     console.error(
@@ -48,7 +50,7 @@ export function HpBar({
   return getWrapper(
     <div className={`hp-bar ${actor} ${additionalClasses}`}>
       <div className="dynamic-hp-bar-wrapper">
-        <ViewTransition update="hp-decrease">
+        <ViewTransition update={animateHpChange ? 'hp-decrease' : 'none'}>
           <div
             className="damage-diff"
             style={{

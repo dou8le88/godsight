@@ -8,14 +8,12 @@ import {
   DefaultBattleView,
 } from '../../godsight/settings/godsightsettings';
 import { SettingsManager } from '../../godsight/settings/settingsmanager';
-import { HpBar } from './hpbar';
-import { Actor } from '../../gbf/battletypes/scenariodata/mechanics/actor';
-import { StatsUpdateHelper } from '../../godsight/battletypes/stats';
+import { BattleHeader } from './battleheader';
 
 export default function BattleTracker({
   battleData,
 }: {
-  battleData: GodsightBattleData | undefined;
+  battleData: GodsightBattleData;
 }) {
   const settings = useGodsightSettings();
   const settingsManager = SettingsManager.getInstance();
@@ -36,96 +34,6 @@ export default function BattleTracker({
   }
 
   const [selectedTab, setSelectedTab] = useState(initialTab);
-
-  const isMissingAbilities: boolean =
-    battleData !== undefined
-      ? battleData['abilityTurns'].length <
-        (battleData['abilityTurns'].at(-1) || 0) + 1
-      : false;
-  const isMissingFinishedTurns: boolean =
-    battleData !== undefined
-      ? battleData['turnsWithSkippedOrRecordedAttackActions'].length <
-        battleData['currentTurn'] - 1
-      : false;
-  const failedToParseActions =
-    battleData !== undefined
-      ? battleData['skippedActionsDueToParseErrors']
-      : false;
-
-  const bossName =
-    battleData !== undefined ? battleData['boss'][0]['name'] : 'Unknown';
-  const waveCount =
-    battleData !== undefined && battleData['totalWaves'] > 1
-      ? ` (${battleData['currentWave']}/${battleData['totalWaves']})`
-      : '';
-
-  const totalDamage =
-    battleData !== undefined
-      ? StatsUpdateHelper.getTotalDamage(
-          battleData['battleStats']['generalStats'],
-        ).totalDamage
-      : 0;
-
-  const initialDpmDivisor =
-    battleData !== undefined
-      ? (battleData['lastUpdated'] - battleData['firstRecorded']) / 1000 / 60
-      : 1;
-  const dpmDivisor = initialDpmDivisor > 1 ? initialDpmDivisor : 1;
-
-  let missingInfoWarningText =
-    'Missing battle data detected. The stats and actions shown may not match the ingame battle log due to the following errors:';
-
-  if (isMissingAbilities) {
-    missingInfoWarningText +=
-      ' One or more missing ability uses were detected.';
-  }
-  if (isMissingFinishedTurns) {
-    missingInfoWarningText += ' Some turns are missing an "Attack" action.';
-  }
-  if (failedToParseActions) {
-    missingInfoWarningText +=
-      ' Some battle actions failed schema validation (this is a bug with the extension, please report it).';
-  }
-
-  const crossTabHeader = (
-    <div className="battle-metadata">
-      <div className="boss-name">
-        Vs. {bossName}
-        {waveCount}{' '}
-        {isMissingAbilities ||
-        isMissingFinishedTurns ||
-        failedToParseActions ? (
-          <span
-            className="missing-info-warning"
-            title={missingInfoWarningText}
-          >
-            ⚠
-          </span>
-        ) : (
-          <></>
-        )}
-      </div>
-      {battleData !== undefined ? (
-        battleData['boss'].map((boss, idx) => (
-          <HpBar
-            key={idx}
-            currentHp={boss['hpCurrent']}
-            maxHp={boss['hpMax']}
-            actor={Actor.BOSS}
-          />
-        ))
-      ) : (
-        <></>
-      )}
-      {settings['displayDPM'] ? (
-        <div className="dpm-calculation">
-          {Math.round(totalDamage / dpmDivisor).toLocaleString()} DPM
-        </div>
-      ) : (
-        <></>
-      )}
-    </div>
-  );
 
   return (
     <div className="battle-info">
@@ -176,17 +84,16 @@ export default function BattleTracker({
           'display': selectedTab == BattleViewTab.STATS ? 'flex' : 'none',
         }}
       >
-        {crossTabHeader}
+        <BattleHeader battleData={battleData} />
         <BattleStats battleData={battleData} />
       </div>
       <div
-        className="tab-container"
+        className="tab-container no-overflow"
         style={{
           'display':
             selectedTab == BattleViewTab.TURN_ACTIONS ? 'flex' : 'none',
         }}
       >
-        {crossTabHeader}
         <TurnTracker battleData={battleData} />
       </div>
     </div>

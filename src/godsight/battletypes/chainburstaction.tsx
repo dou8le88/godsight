@@ -6,6 +6,7 @@ import { StatsUpdate, StatsUpdateHelper } from './stats';
 import { BattleActionHelper } from './battleactionhelper';
 import { assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
+import { GodsightBattleSnapshot } from './battlesnapshot';
 
 export class ChainBurstAction extends BattleAction {
   public actionType: ActionType = ActionType.CHAIN_BURST;
@@ -17,6 +18,7 @@ export class ChainBurstAction extends BattleAction {
     public partySize: number,
     public beforeBossTurn: boolean,
     public damageInstances: DamageInstance[],
+    public battleState: GodsightBattleSnapshot,
   ) {
     super();
   }
@@ -82,6 +84,7 @@ export class ChainBurstAction extends BattleAction {
         assertNotNullOrUndefined(json['partySize'] as number),
         assertNotNullOrUndefined(json['beforeBossTurn'] as boolean),
         assertNotNullOrUndefined(json['damageInstances'] as DamageInstance[]),
+        assertNotNullOrUndefined(json['battleState'] as GodsightBattleSnapshot),
       );
     } else {
       console.error(`ChainBurstAction.fromJSON called on ${json}`);

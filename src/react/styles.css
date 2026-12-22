@@ -640,6 +640,10 @@ body,
   justify-content: flex-start;
   align-items: center;
   flex: 1;
+
+  &.no-overflow {
+    overflow-y: hidden;
+  }
 }
 
 .battle-stats-deepdive {
@@ -986,6 +990,14 @@ body,
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+
+    &::after {
+      content: '';
+      display: block;
+      /* Matches the visible height of the scrollbox */
+      min-height: 100%;
+      flex-shrink: 0;
+    }
 
     .turn {
       display: flex;

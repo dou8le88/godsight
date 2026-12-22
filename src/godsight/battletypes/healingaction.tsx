@@ -7,6 +7,7 @@ import { StatsUpdate, StatsUpdateHelper } from './stats';
 import { BattleActionHelper } from './battleactionhelper';
 import { assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
+import { GodsightBattleSnapshot } from './battlesnapshot';
 
 export class HealingAction extends BattleAction {
   public actionType: ActionType = ActionType.HEAL;
@@ -17,6 +18,7 @@ export class HealingAction extends BattleAction {
     public partySize: number,
     public beforeBossTurn: boolean,
     public healingInstances: HealingInstance[],
+    public battleState: GodsightBattleSnapshot,
   ) {
     super();
   }
@@ -61,6 +63,7 @@ export class HealingAction extends BattleAction {
         assertNotNullOrUndefined(json['partySize'] as number),
         assertNotNullOrUndefined(json['beforeBossTurn'] as boolean),
         assertNotNullOrUndefined(json['healingInstances'] as HealingInstance[]),
+        assertNotNullOrUndefined(json['battleState'] as GodsightBattleSnapshot),
       );
     } else {
       console.error(`HealingAction.fromJSON called on ${json}`);

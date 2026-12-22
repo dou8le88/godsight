@@ -16,10 +16,7 @@ import {
   ChargeAttackScenarioData,
 } from './gbf/battletypes/scenariodata/chargeattackscenariodata';
 import { DamageScenarioData } from './gbf/battletypes/scenariodata/damagescenariodata';
-import {
-  DeathScenario,
-  DeathScenarioData,
-} from './gbf/battletypes/scenariodata/deathscenariodata';
+import { DeathScenarioData } from './gbf/battletypes/scenariodata/deathscenariodata';
 import { FatedChainGaugeScenarioData } from './gbf/battletypes/scenariodata/fatedchaingaugescenariodata';
 import { FormChangeScenarioData } from './gbf/battletypes/scenariodata/formchangescenariodata';
 import { Scenario } from './gbf/battletypes/scenariodata/scenariodata';
@@ -118,6 +115,7 @@ import {
 } from './godsight/settings/godsightsettings';
 import { JPLanguageTest } from './util/jplanguagetest';
 import { z } from 'zod';
+import { BattleDataHelper } from './godsight/battletypes/battledatahelper';
 
 export class BattleScenarioParser {
   constructor(private settings: GodsightSettings) {}
@@ -260,6 +258,47 @@ export class BattleScenarioParser {
           } else {
             const bossSpecialAttackScenario =
               bossSpecialAttackScenarioParseResult.data;
+
+            const damageInstances: DamageInstance[] = (
+              bossSpecialAttackScenario['list'] || []
+            )
+              .flatMap((l) => l['damage'])
+              .map((instance) => {
+                const receiverIndex =
+                  bossSpecialAttackScenario['target'] == Actor.PLAYER
+                    ? BattleActionHelper.getCharacterIndexAtPosition(
+                        godsightBattleData['party'],
+                        instance['pos'],
+                      )
+                    : instance['pos'];
+                const receiverName = BattleActionHelper.getActorName(
+                  godsightBattleData['boss'],
+                  godsightBattleData['party'],
+                  bossSpecialAttackScenario['target'],
+                  instance['pos'],
+                );
+                const damageInstance: DamageInstance = {
+                  'element':
+                    'attr' in instance && instance['attr'] !== null
+                      ? instance['attr']
+                      : GameElement.NULL_PLAIN,
+                  'receiverIndex': receiverIndex,
+                  'receiverName': receiverName,
+                  'value': instance['value'],
+                  'receiverHpAfterDamage': instance['hp'],
+                  'critical': instance['critical'],
+                  'miss': instance['miss'],
+                  'guarded': instance['guard'],
+                };
+                BattleActionHelper.updateReceiverHp(
+                  godsightBattleData,
+                  bossSpecialAttackScenario['target'],
+                  receiverIndex,
+                  instance['hp'],
+                );
+                return damageInstance;
+              });
+
             const subactions = this._parseScenarioData(
               scenarioData.slice(i + 1),
               gbfBattleData,
@@ -269,6 +308,7 @@ export class BattleScenarioParser {
               /* stopOnMainAction */ true,
             );
             isBossAttackPhase = subactions.isBossAttackPhase;
+
             const bossSpecialAttackAction = new BossSpecialAttackAction(
               bossSpecialAttackScenario['name'],
               godsightBattleData['boss'][bossSpecialAttackScenario['pos']][
@@ -277,43 +317,8 @@ export class BattleScenarioParser {
               bossSpecialAttackScenario['target'],
               godsightBattleData['party']['partyMemberCount'],
               !isBossAttackPhase,
-              (bossSpecialAttackScenario['list'] || [])
-                .flatMap((l) => l['damage'])
-                .map((instance) => {
-                  const receiverIndex =
-                    bossSpecialAttackScenario['target'] == Actor.PLAYER
-                      ? BattleActionHelper.getCharacterIndexAtPosition(
-                          godsightBattleData['party'],
-                          instance['pos'],
-                        )
-                      : instance['pos'];
-                  const receiverName = BattleActionHelper.getActorName(
-                    godsightBattleData['boss'],
-                    godsightBattleData['party'],
-                    bossSpecialAttackScenario['target'],
-                    instance['pos'],
-                  );
-                  const damageInstance: DamageInstance = {
-                    'element':
-                      'attr' in instance && instance['attr'] !== null
-                        ? instance['attr']
-                        : GameElement.NULL_PLAIN,
-                    'receiverIndex': receiverIndex,
-                    'receiverName': receiverName,
-                    'value': instance['value'],
-                    'receiverHpAfterDamage': instance['hp'],
-                    'critical': instance['critical'],
-                    'miss': instance['miss'],
-                    'guarded': instance['guard'],
-                  };
-                  BattleActionHelper.updateReceiverHp(
-                    godsightBattleData,
-                    bossSpecialAttackScenario['target'],
-                    receiverIndex,
-                    instance['hp'],
-                  );
-                  return damageInstance;
-                }),
+              damageInstances,
+              BattleDataHelper.getCurrentBattleState(godsightBattleData),
               // Peek ahead at further scenarios to find out the consequences of this one, so we can associate them.
               subactions.actions,
             );
@@ -412,13 +417,6 @@ export class BattleScenarioParser {
             godsightBattleData['skippedActionsDueToParseErrors'] = true;
           } else {
             const deathScenario = deathScenarioParseResult.data;
-            actions.push(
-              this.handleDeathScenario(
-                godsightBattleData,
-                deathScenario,
-                isBossAttackPhase,
-              ),
-            );
             const deadActorIdx = BattleActionHelper.getActorIndex(
               godsightBattleData['party'],
               deathScenario['to'],
@@ -431,6 +429,23 @@ export class BattleScenarioParser {
             } else if (deathScenario['to'] == Actor.BOSS) {
               godsightBattleData['boss'][deadActorIdx]['hpCurrent'] = 0;
             }
+
+            actions.push(
+              new DeathAction(
+                deathScenario['to'],
+                BattleActionHelper.getActorName(
+                  godsightBattleData['boss'],
+                  godsightBattleData['party'],
+                  deathScenario['to'],
+                  deathScenario['pos'],
+                ),
+                !isBossAttackPhase,
+                typeof deathScenario['index'] === 'number'
+                  ? deathScenario['index']
+                  : null,
+                BattleDataHelper.getCurrentBattleState(godsightBattleData),
+              ),
+            );
           }
           break;
         }
@@ -682,18 +697,16 @@ export class BattleScenarioParser {
             const oldPositionOfNewCharacter = entireFormation.findIndex(
               (c) => c == newCharacter,
             );
-            const replaceCharacterAction = new ReplaceCharacterAction(
+            const oldCharacterName =
               PartyFormationHelper.getNameOfCharacterInPosition(
                 godsightBattleData['party'],
                 position,
-              ),
+              );
+            const newCharacterName =
               PartyFormationHelper.getNameOfCharacterInPosition(
                 godsightBattleData['party'],
                 oldPositionOfNewCharacter,
-              ),
-              !isBossAttackPhase,
-            );
-            actions.push(replaceCharacterAction);
+              );
 
             entireFormation[position] = newCharacter;
             entireFormation[oldPositionOfNewCharacter] = currentCharacterAtPos;
@@ -701,6 +714,14 @@ export class BattleScenarioParser {
             const newBackline = entireFormation.slice(4);
             godsightBattleData['party']['frontline'] = newFrontline;
             godsightBattleData['party']['backline'] = newBackline;
+
+            const replaceCharacterAction = new ReplaceCharacterAction(
+              oldCharacterName,
+              newCharacterName,
+              !isBossAttackPhase,
+              BattleDataHelper.getCurrentBattleState(godsightBattleData),
+            );
+            actions.push(replaceCharacterAction);
           }
           break;
         }
@@ -738,6 +759,43 @@ export class BattleScenarioParser {
             godsightBattleData['skippedActionsDueToParseErrors'] = true;
           } else {
             const damageDealtScenario = damageDealtScenarioParseResult.data;
+            const damageInstances = damageDealtScenario['list'].map((l) => {
+              const receiverIndex =
+                damageDealtScenario['to'] == Actor.PLAYER
+                  ? BattleActionHelper.getCharacterIndexAtPosition(
+                      godsightBattleData['party'],
+                      l['pos'],
+                    )
+                  : l['pos'];
+              const receiverName = BattleActionHelper.getActorName(
+                godsightBattleData['boss'],
+                godsightBattleData['party'],
+                damageDealtScenario['to'],
+                l['pos'],
+              );
+              const damageInstance: DamageInstance = {
+                'receiverIndex': receiverIndex,
+                'receiverName': receiverName,
+                'element':
+                  'color' in l &&
+                  l['color'] !== null &&
+                  l['color'] !== undefined
+                    ? l['color']
+                    : GameElement.NULL_PLAIN,
+                'value': l['value'],
+                'receiverHpAfterDamage': l['hp'],
+                'critical': l['critical'] ?? false,
+                'guarded': l['guard'],
+                'miss': l['miss'] ?? AttackAccuracyResult.HIT,
+              };
+              BattleActionHelper.updateReceiverHp(
+                godsightBattleData,
+                damageDealtScenario['to'],
+                receiverIndex,
+                l['hp'],
+              );
+              return damageInstance;
+            });
             const damageAction = new DamageAction(
               damageDealtScenario['to'],
               godsightBattleData['party']['partyMemberCount'],
@@ -745,43 +803,8 @@ export class BattleScenarioParser {
                 ? damageDealtScenario['turn_end']
                 : false,
               !isBossAttackPhase,
-              damageDealtScenario['list'].map((l) => {
-                const receiverIndex =
-                  damageDealtScenario['to'] == Actor.PLAYER
-                    ? BattleActionHelper.getCharacterIndexAtPosition(
-                        godsightBattleData['party'],
-                        l['pos'],
-                      )
-                    : l['pos'];
-                const receiverName = BattleActionHelper.getActorName(
-                  godsightBattleData['boss'],
-                  godsightBattleData['party'],
-                  damageDealtScenario['to'],
-                  l['pos'],
-                );
-                const damageInstance: DamageInstance = {
-                  'receiverIndex': receiverIndex,
-                  'receiverName': receiverName,
-                  'element':
-                    'color' in l &&
-                    l['color'] !== null &&
-                    l['color'] !== undefined
-                      ? l['color']
-                      : GameElement.NULL_PLAIN,
-                  'value': l['value'],
-                  'receiverHpAfterDamage': l['hp'],
-                  'critical': l['critical'] ?? false,
-                  'guarded': l['guard'],
-                  'miss': l['miss'] ?? AttackAccuracyResult.HIT,
-                };
-                BattleActionHelper.updateReceiverHp(
-                  godsightBattleData,
-                  damageDealtScenario['to'],
-                  receiverIndex,
-                  l['hp'],
-                );
-                return damageInstance;
-              }),
+              damageInstances,
+              BattleDataHelper.getCurrentBattleState(godsightBattleData),
             );
             actions.push(damageAction);
           }
@@ -852,6 +875,7 @@ export class BattleScenarioParser {
               godsightBattleData['party']['partyMemberCount'],
               !isBossAttackPhase,
               instances,
+              BattleDataHelper.getCurrentBattleState(godsightBattleData),
             );
             actions.push(multihitDamageAction);
           }
@@ -943,69 +967,70 @@ export class BattleScenarioParser {
                   )
                 : singularNormalAttackScenario['pos'];
             const isCounter = !!singularNormalAttackScenario['motion'];
-            const singularNormalAttackAction = new NormalAttackAction(
+
+            const damageInstances = damageArray.map((damage) => {
+              const receivingActor =
+                singularNormalAttackScenario['from'] == Actor.PLAYER
+                  ? Actor.BOSS
+                  : Actor.PLAYER;
+              const receiverIndex = BattleActionHelper.getActorIndex(
+                godsightBattleData['party'],
+                receivingActor,
+                damage['pos'],
+              );
+              const receiverName = BattleActionHelper.getActorName(
+                godsightBattleData['boss'],
+                godsightBattleData['party'],
+                receivingActor,
+                damage['pos'],
+              );
+              let damageElement: GameElementValue;
+              if ('color' in damage) {
+                if (damage['color'] !== null && damage['color'] !== undefined) {
+                  damageElement = damage['color'];
+                } else {
+                  damageElement = GameElement.NULL_PLAIN;
+                }
+              } else if ('attr' in damage) {
+                if (damage['attr'] !== null && damage['attr'] !== undefined) {
+                  damageElement = damage['attr'];
+                } else {
+                  damageElement = GameElement.NULL_PLAIN;
+                }
+              } else if (isCounter) {
+                damageElement = singularNormalAttackScenario['color'];
+              } else {
+                damageElement = GameElement.NULL_PLAIN;
+              }
+              const damageInstance: DamageInstance = {
+                'element': damageElement ?? GameElement.NULL_PLAIN,
+                'receiverIndex': receiverIndex,
+                'receiverName': receiverName,
+                'value': damage['value'],
+                'receiverHpAfterDamage': damage['hp'],
+                'critical': damage['critical'],
+                'guarded': damage['guard'],
+                'miss': damage['miss'],
+              };
+              BattleActionHelper.updateReceiverHp(
+                godsightBattleData,
+                receivingActor,
+                receiverIndex,
+                damage['hp'],
+              );
+              return damageInstance;
+            });
+
+            const normalAttackAction = new NormalAttackAction(
               singularNormalAttackScenario['from'],
               attackerIndex,
               isCounter,
               godsightBattleData['party']['partyMemberCount'],
               !isBossAttackPhase,
-              damageArray.map((damage) => {
-                const receivingActor =
-                  singularNormalAttackScenario['from'] == Actor.PLAYER
-                    ? Actor.BOSS
-                    : Actor.PLAYER;
-                const receiverIndex = BattleActionHelper.getActorIndex(
-                  godsightBattleData['party'],
-                  receivingActor,
-                  damage['pos'],
-                );
-                const receiverName = BattleActionHelper.getActorName(
-                  godsightBattleData['boss'],
-                  godsightBattleData['party'],
-                  receivingActor,
-                  damage['pos'],
-                );
-                let damageElement: GameElementValue;
-                if ('color' in damage) {
-                  if (
-                    damage['color'] !== null &&
-                    damage['color'] !== undefined
-                  ) {
-                    damageElement = damage['color'];
-                  } else {
-                    damageElement = GameElement.NULL_PLAIN;
-                  }
-                } else if ('attr' in damage) {
-                  if (damage['attr'] !== null && damage['attr'] !== undefined) {
-                    damageElement = damage['attr'];
-                  } else {
-                    damageElement = GameElement.NULL_PLAIN;
-                  }
-                } else if (isCounter) {
-                  damageElement = singularNormalAttackScenario['color'];
-                } else {
-                  damageElement = GameElement.NULL_PLAIN;
-                }
-                const damageInstance: DamageInstance = {
-                  'element': damageElement ?? GameElement.NULL_PLAIN,
-                  'receiverIndex': receiverIndex,
-                  'receiverName': receiverName,
-                  'value': damage['value'],
-                  'receiverHpAfterDamage': damage['hp'],
-                  'critical': damage['critical'],
-                  'guarded': damage['guard'],
-                  'miss': damage['miss'],
-                };
-                BattleActionHelper.updateReceiverHp(
-                  godsightBattleData,
-                  receivingActor,
-                  receiverIndex,
-                  damage['hp'],
-                );
-                return damageInstance;
-              }),
+              damageInstances,
+              BattleDataHelper.getCurrentBattleState(godsightBattleData),
             );
-            actions.push(singularNormalAttackAction);
+            actions.push(normalAttackAction);
           }
           break;
         }
@@ -1037,15 +1062,6 @@ export class BattleScenarioParser {
             const hpAfterDamage = allSplitChargedAttackDamage.length
               ? allSplitChargedAttackDamage.at(-1)!['hp']
               : undefined;
-            const subactions = this._parseScenarioData(
-              scenarioData.slice(i + 1),
-              gbfBattleData,
-              godsightBattleData,
-              isBossAttackPhase,
-              /* isRecursive */ true,
-              /* stopOnMainAction */ true,
-            );
-            isBossAttackPhase = subactions.isBossAttackPhase;
             const attackerIndex =
               BattleActionHelper.getCharacterIndexAtPosition(
                 godsightBattleData['party'],
@@ -1058,14 +1074,8 @@ export class BattleScenarioParser {
               chargedAttackScenario['pos'],
             );
 
-            const chargedAttackAction = new ChargedAttackAction(
-              chargedAttackScenario['name'],
-              attackerIndex,
-              attackerName,
-              chargedAttackScenario['target'],
-              godsightBattleData['party']['partyMemberCount'],
-              !isBossAttackPhase,
-              (chargedAttackScenario['total'] || []).map((damage) => {
+            const damageInstances = (chargedAttackScenario['total'] || []).map(
+              (damage) => {
                 const damageTotal =
                   ChargeAttackDamageInstanceHelper.getTotal(damage);
                 const receiverIndex = damage['pos'];
@@ -1100,7 +1110,28 @@ export class BattleScenarioParser {
                   );
                 }
                 return damageInstance;
-              }),
+              },
+            );
+
+            const subactions = this._parseScenarioData(
+              scenarioData.slice(i + 1),
+              gbfBattleData,
+              godsightBattleData,
+              isBossAttackPhase,
+              /* isRecursive */ true,
+              /* stopOnMainAction */ true,
+            );
+            isBossAttackPhase = subactions.isBossAttackPhase;
+
+            const chargedAttackAction = new ChargedAttackAction(
+              chargedAttackScenario['name'],
+              attackerIndex,
+              attackerName,
+              chargedAttackScenario['target'],
+              godsightBattleData['party']['partyMemberCount'],
+              !isBossAttackPhase,
+              damageInstances,
+              BattleDataHelper.getCurrentBattleState(godsightBattleData),
               subactions.actions,
             );
             actions.push(chargedAttackAction);
@@ -1138,23 +1169,6 @@ export class BattleScenarioParser {
             );
           } else {
             const reviveItemScenario = reviveItemScenarioParseResult.data;
-            // You can't use a revival item in the middle of a turn, it's always its own button press,
-            // so all subsequent commands are subactions.
-            const subactions = this._parseScenarioData(
-              scenarioData.slice(i + 1),
-              gbfBattleData,
-              godsightBattleData,
-              isBossAttackPhase,
-              /* isRecursive */ true,
-              /* stopOnMainAction */ false,
-            );
-            isBossAttackPhase = subactions.isBossAttackPhase;
-            const revivalItemAction = new RevivalItemAction(
-              !isBossAttackPhase,
-              /* isFullElixir */ !reviveItemScenario['is_revival'],
-              subactions.actions,
-            );
-            actions.push(revivalItemAction);
             // Revive items inherently reset the party order to what it was at battle start
             // and do not produce individual REPLACE_CHARACTER commands.
             const initialFormation = godsightBattleData['party']['members'].map(
@@ -1173,6 +1187,26 @@ export class BattleScenarioParser {
                   : char['hpMax'];
             });
 
+            // You can't use a revival item in the middle of a turn, it's always its own button press,
+            // so all subsequent commands are subactions.
+            const subactions = this._parseScenarioData(
+              scenarioData.slice(i + 1),
+              gbfBattleData,
+              godsightBattleData,
+              isBossAttackPhase,
+              /* isRecursive */ true,
+              /* stopOnMainAction */ false,
+            );
+            isBossAttackPhase = subactions.isBossAttackPhase;
+
+            const revivalItemAction = new RevivalItemAction(
+              !isBossAttackPhase,
+              /* isFullElixir */ !reviveItemScenario['is_revival'],
+              BattleDataHelper.getCurrentBattleState(godsightBattleData),
+              subactions.actions,
+            );
+            actions.push(revivalItemAction);
+
             break baseLoop;
           }
           break;
@@ -1189,38 +1223,40 @@ export class BattleScenarioParser {
             godsightBattleData['skippedActionsDueToParseErrors'] = true;
           } else {
             const healingScenario = healingScenarioParseResult.data;
+            const healingInstances = healingScenario['list'].map((h) => {
+              const receiverIndex =
+                healingScenario['to'] == Actor.PLAYER
+                  ? BattleActionHelper.getCharacterIndexAtPosition(
+                      godsightBattleData['party'],
+                      h['pos'],
+                    )
+                  : h['pos'];
+              const receiverName = BattleActionHelper.getActorName(
+                godsightBattleData['boss'],
+                godsightBattleData['party'],
+                healingScenario['to'],
+                h['pos'],
+              );
+              const healingInstance: HealingInstance = {
+                'receiverIndex': receiverIndex,
+                'receiverName': receiverName,
+                'value': h['value'],
+                'hpAfterHealing': h['hp'],
+              };
+              BattleActionHelper.updateReceiverHp(
+                godsightBattleData,
+                healingScenario['to'],
+                receiverIndex,
+                h['hp'],
+              );
+              return healingInstance;
+            });
             const healingAction = new HealingAction(
               healingScenario['to'],
               godsightBattleData['party']['partyMemberCount'],
               !isBossAttackPhase,
-              healingScenario['list'].map((h) => {
-                const receiverIndex =
-                  healingScenario['to'] == Actor.PLAYER
-                    ? BattleActionHelper.getCharacterIndexAtPosition(
-                        godsightBattleData['party'],
-                        h['pos'],
-                      )
-                    : h['pos'];
-                const receiverName = BattleActionHelper.getActorName(
-                  godsightBattleData['boss'],
-                  godsightBattleData['party'],
-                  healingScenario['to'],
-                  h['pos'],
-                );
-                const healingInstance: HealingInstance = {
-                  'receiverIndex': receiverIndex,
-                  'receiverName': receiverName,
-                  'value': h['value'],
-                  'hpAfterHealing': h['hp'],
-                };
-                BattleActionHelper.updateReceiverHp(
-                  godsightBattleData,
-                  healingScenario['to'],
-                  receiverIndex,
-                  h['hp'],
-                );
-                return healingInstance;
-              }),
+              healingInstances,
+              BattleDataHelper.getCurrentBattleState(godsightBattleData),
             );
             actions.push(healingAction);
           }
@@ -1411,6 +1447,7 @@ export class BattleScenarioParser {
                   godsightBattleData['party']['partyMemberCount'],
                   !isBossAttackPhase,
                   damageInstances,
+                  BattleDataHelper.getCurrentBattleState(godsightBattleData),
                   subactions.actions,
                   trueSummonHitCount,
                 ),
@@ -1435,20 +1472,16 @@ export class BattleScenarioParser {
             godsightBattleData['skippedActionsDueToParseErrors'] = true;
           } else {
             const chainBurstScenario = chainBurstScenarioParseResult.data;
-            const chainBurstAction = new ChainBurstAction(
-              chainBurstScenario['chain_num'],
-              'Unknown',
-              godsightBattleData['party']['partyMemberCount'],
-              !isBossAttackPhase,
-              [],
-            );
+            let chainBurstName = 'Unknown';
+            let chainBurstDamageInstances: DamageInstance[] = [];
+
             // A CHAIN_BURST command should be immediately followed by _SCREEN_EFFECT
             // with its name and a DAMAGE_DEALT or DAMAGE_DEALT_MULTIHIT command
             // (the latter is solely for special multihit chainbursts like Higurashi's)
             const screenEffectScenario = scenarioData[i + 1];
             const chainBurstDamageScenario = scenarioData[i + 2];
             if (screenEffectScenario['cmd'] == ScenarioCommand._SCREEN_EFFECT) {
-              chainBurstAction.name = (
+              chainBurstName = (
                 screenEffectScenario as ScreenEffectScenarioData
               )['name'];
               // Make sure to skip the command since we already processed it.
@@ -1472,39 +1505,37 @@ export class BattleScenarioParser {
                 godsightBattleData['skippedActionsDueToParseErrors'] = true;
               } else {
                 const damageScenario = damageScenarioParseResult.data;
-                chainBurstAction.damageInstances = damageScenario['list'].map(
-                  (d) => {
-                    const receiverIndex = d['pos'];
-                    const receiverName = BattleActionHelper.getActorName(
-                      godsightBattleData['boss'],
-                      godsightBattleData['party'],
-                      Actor.BOSS,
-                      d['pos'],
-                    );
-                    const damageInstance: DamageInstance = {
-                      'element':
-                        'color' in d &&
-                        d['color'] !== null &&
-                        d['color'] !== undefined
-                          ? d['color']
-                          : GameElement.NULL_PLAIN,
-                      'receiverIndex': receiverIndex,
-                      'receiverName': receiverName,
-                      'value': d['value'],
-                      'receiverHpAfterDamage': d['hp'],
-                      'critical': d['critical'] ?? false,
-                      'miss': d['miss'] ?? AttackAccuracyResult.HIT,
-                      'guarded': d['guard'],
-                    };
-                    BattleActionHelper.updateReceiverHp(
-                      godsightBattleData,
-                      Actor.BOSS,
-                      receiverIndex,
-                      d['hp'],
-                    );
-                    return damageInstance;
-                  },
-                );
+                chainBurstDamageInstances = damageScenario['list'].map((d) => {
+                  const receiverIndex = d['pos'];
+                  const receiverName = BattleActionHelper.getActorName(
+                    godsightBattleData['boss'],
+                    godsightBattleData['party'],
+                    Actor.BOSS,
+                    d['pos'],
+                  );
+                  const damageInstance: DamageInstance = {
+                    'element':
+                      'color' in d &&
+                      d['color'] !== null &&
+                      d['color'] !== undefined
+                        ? d['color']
+                        : GameElement.NULL_PLAIN,
+                    'receiverIndex': receiverIndex,
+                    'receiverName': receiverName,
+                    'value': d['value'],
+                    'receiverHpAfterDamage': d['hp'],
+                    'critical': d['critical'] ?? false,
+                    'miss': d['miss'] ?? AttackAccuracyResult.HIT,
+                    'guarded': d['guard'],
+                  };
+                  BattleActionHelper.updateReceiverHp(
+                    godsightBattleData,
+                    Actor.BOSS,
+                    receiverIndex,
+                    d['hp'],
+                  );
+                  return damageInstance;
+                });
                 // Make sure to skip the command since we already processed it.
                 i += 1;
               }
@@ -1533,7 +1564,7 @@ export class BattleScenarioParser {
                     multihitDamageScenario['list'],
                   ).flat(1);
                 }
-                chainBurstAction.damageInstances = damageArray.map((d) => {
+                chainBurstDamageInstances = damageArray.map((d) => {
                   const receiverIndex = d['pos'];
                   const receiverName = BattleActionHelper.getActorName(
                     godsightBattleData['boss'],
@@ -1572,6 +1603,14 @@ export class BattleScenarioParser {
                 `Chainburst command's second followup was ${chainBurstDamageScenario['cmd']}`,
               );
             }
+            const chainBurstAction = new ChainBurstAction(
+              chainBurstScenario['chain_num'],
+              chainBurstName,
+              godsightBattleData['party']['partyMemberCount'],
+              !isBossAttackPhase,
+              chainBurstDamageInstances,
+              BattleDataHelper.getCurrentBattleState(godsightBattleData),
+            );
             actions.push(chainBurstAction);
           }
           break;
@@ -1753,17 +1792,6 @@ export class BattleScenarioParser {
             godsightBattleData['skippedActionsDueToParseErrors'] = true;
           } else {
             const resurrectionScenario = resurrectionScenarioParseResult.data;
-            const resurrectedAction = new ResurrectedAction(
-              BattleActionHelper.getActorName(
-                godsightBattleData['boss'],
-                godsightBattleData['party'],
-                Actor.PLAYER,
-                resurrectionScenario['pos'],
-              ),
-              resurrectionScenario['name'],
-              !isBossAttackPhase,
-            );
-            actions.push(resurrectedAction);
 
             BattleActionHelper.updateReceiverHp(
               godsightBattleData,
@@ -1783,6 +1811,19 @@ export class BattleScenarioParser {
               godsightBattleData['party']['members'][characterIndex]['alive'] =
                 true;
             }
+
+            const resurrectedAction = new ResurrectedAction(
+              BattleActionHelper.getActorName(
+                godsightBattleData['boss'],
+                godsightBattleData['party'],
+                Actor.PLAYER,
+                resurrectionScenario['pos'],
+              ),
+              resurrectionScenario['name'],
+              !isBossAttackPhase,
+              BattleDataHelper.getCurrentBattleState(godsightBattleData),
+            );
+            actions.push(resurrectedAction);
           }
           break;
         }
@@ -1895,48 +1936,56 @@ export class BattleScenarioParser {
                 character['hpMax'] = backlineStatusScenario['param']['hpmax'];
 
                 if (newHp < currentHp) {
+                  const damageInstances = [
+                    {
+                      'element': GameElement.NULL_PLAIN,
+                      'receiverName':
+                        PartyFormationHelper.getNameOfCharacterAtPartyIndex(
+                          godsightBattleData['party'],
+                          characterIdx,
+                        ),
+                      'receiverIndex': characterIdx,
+                      'value': currentHp - newHp,
+                      'receiverHpAfterDamage': newHp,
+                      'critical': false,
+                      'miss': AttackAccuracyResult.HIT,
+                      'guarded': false,
+                    },
+                  ];
                   actions.push(
                     new DamageAction(
                       backlineStatusScenario['to'],
                       godsightBattleData['party']['partyMemberCount'],
                       false,
                       !isBossAttackPhase,
-                      [
-                        {
-                          'element': GameElement.NULL_PLAIN,
-                          'receiverName':
-                            PartyFormationHelper.getNameOfCharacterAtPartyIndex(
-                              godsightBattleData['party'],
-                              characterIdx,
-                            ),
-                          'receiverIndex': characterIdx,
-                          'value': currentHp - newHp,
-                          'receiverHpAfterDamage': newHp,
-                          'critical': false,
-                          'miss': AttackAccuracyResult.HIT,
-                          'guarded': false,
-                        },
-                      ],
+                      damageInstances,
+                      BattleDataHelper.getCurrentBattleState(
+                        godsightBattleData,
+                      ),
                     ),
                   );
                 } else if (newHp > currentHp) {
+                  const healingInstances = [
+                    {
+                      'receiverName':
+                        PartyFormationHelper.getNameOfCharacterAtPartyIndex(
+                          godsightBattleData['party'],
+                          characterIdx,
+                        ),
+                      'receiverIndex': characterIdx,
+                      'value': newHp - currentHp,
+                      'hpAfterHealing': newHp,
+                    },
+                  ];
                   actions.push(
                     new HealingAction(
                       backlineStatusScenario['to'],
                       godsightBattleData['party']['partyMemberCount'],
                       !isBossAttackPhase,
-                      [
-                        {
-                          'receiverName':
-                            PartyFormationHelper.getNameOfCharacterAtPartyIndex(
-                              godsightBattleData['party'],
-                              characterIdx,
-                            ),
-                          'receiverIndex': characterIdx,
-                          'value': newHp - currentHp,
-                          'hpAfterHealing': newHp,
-                        },
-                      ],
+                      healingInstances,
+                      BattleDataHelper.getCurrentBattleState(
+                        godsightBattleData,
+                      ),
                     ),
                   );
                 }
@@ -2028,7 +2077,12 @@ export class BattleScenarioParser {
 
             godsightBattleData['currentBabylParty'] = newPartyId;
             actions.push(
-              new PartyChangeAction(oldPartyId, newPartyId, !isBossAttackPhase),
+              new PartyChangeAction(
+                oldPartyId,
+                newPartyId,
+                !isBossAttackPhase,
+                BattleDataHelper.getCurrentBattleState(godsightBattleData),
+              ),
             );
           }
           break;
@@ -2087,28 +2141,6 @@ export class BattleScenarioParser {
     };
   }
 
-  private handleDeathScenario(
-    battleData: GodsightBattleData,
-    deathScenario: DeathScenario,
-    isBossAttackPhase: boolean,
-  ): BattleAction {
-    const action = new DeathAction(
-      deathScenario['to'],
-      BattleActionHelper.getActorName(
-        battleData['boss'],
-        battleData['party'],
-        deathScenario['to'],
-        deathScenario['pos'],
-      ),
-      !isBossAttackPhase,
-      typeof deathScenario['index'] === 'number'
-        ? deathScenario['index']
-        : null,
-    );
-
-    return action;
-  }
-
   private handleFormChangeScenario(
     formChangeScenario: FormChangeScenarioData,
     battleData: GodsightBattleData,
@@ -2132,7 +2164,11 @@ export class BattleScenarioParser {
           formChangeScenario['pos'],
         );
         // Player form changes, on the other hand, always seem to be meaningful.
-        return new FormChangeAction(actorName, !isBossAttackPhase);
+        return new FormChangeAction(
+          actorName,
+          !isBossAttackPhase,
+          BattleDataHelper.getCurrentBattleState(battleData),
+        );
       }
       default:
         console.error(
@@ -2500,6 +2536,50 @@ export class BattleScenarioParser {
         : undefined,
       'boss': startData['boss']['param'].map((b) => this.getBossData(b)),
       'turnData': {},
+      'battleStartSnapshot': {
+        'wave': (startData['battle'] && startData['battle']['count']) || 1,
+        'bosses': startData['boss']['param'].map((b) => {
+          const bossData = this.getBossData(b);
+          return {
+            'name': bossData['name'],
+            'hpCurrent': bossData['hpCurrent'],
+            'hpMax': bossData['hpMax'],
+            'element': bossData['element'],
+          };
+        }),
+        'characters': [
+          ...party['frontline'].map((characterIdx) => {
+            const characterData = party['members'][characterIdx];
+
+            return {
+              'characterId': characterData['characterId'],
+              'name': characterData['name'],
+              'hp': characterData['hp'],
+              'hpMax': characterData['hpMax'],
+              'element': characterData['element'],
+              'alive': characterData['alive'],
+              'portraitImageId': characterData['portraitImageId'],
+              'isMC': characterData['isMC'],
+              'backline': false,
+            };
+          }),
+          ...party['backline'].map((characterIdx) => {
+            const characterData = party['members'][characterIdx];
+
+            return {
+              'characterId': characterData['characterId'],
+              'name': characterData['name'],
+              'hp': characterData['hp'],
+              'hpMax': characterData['hpMax'],
+              'element': characterData['element'],
+              'alive': characterData['alive'],
+              'portraitImageId': characterData['portraitImageId'],
+              'isMC': characterData['isMC'],
+              'backline': true,
+            };
+          }),
+        ],
+      },
     };
 
     if (startData['tower_party']) {

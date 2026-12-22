@@ -8,6 +8,7 @@ import {
   assertNotUndefined,
 } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
+import { GodsightBattleSnapshot } from './battlesnapshot';
 
 export class DeathAction extends BattleAction {
   public actionType: ActionType = ActionType.DEATH;
@@ -18,6 +19,7 @@ export class DeathAction extends BattleAction {
     public targetName: string,
     public beforeBossTurn: boolean,
     public index: number | null,
+    public battleState: GodsightBattleSnapshot,
   ) {
     super();
   }
@@ -47,6 +49,7 @@ export class DeathAction extends BattleAction {
         assertNotNullOrUndefined(json['targetName'] as string),
         assertNotNullOrUndefined(json['beforeBossTurn'] as boolean),
         assertNotUndefined(json['index'] as number | null),
+        assertNotUndefined(json['battleState'] as GodsightBattleSnapshot),
       );
     } else {
       console.error(`DeathAction.fromJSON called on ${json}`);
