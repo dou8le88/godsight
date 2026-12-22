@@ -78,13 +78,16 @@ export default function SearchHandler() {
       if (container.checkVisibility()) {
         const regex = new RegExp(RegExp.escape(query.query), 'i');
         if (query.query != '' && regex.test(container.textContent)) {
-          if (container.className.includes('action-container')) {
-            newMatchingActions.unshift(container);
-          } else {
-            newMatchingActions.push(container);
-          }
+          newMatchingActions.push(container);
         }
       }
+    });
+
+    newMatchingActions.sort((a, b) => {
+      const aRect = a.getBoundingClientRect();
+      const bRect = b.getBoundingClientRect();
+
+      return aRect.top - bRect.top;
     });
     return newMatchingActions;
   }
