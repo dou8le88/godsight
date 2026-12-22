@@ -1,4 +1,10 @@
-import { useDeferredValue, useEffect, useRef, useState } from 'react';
+import {
+  useDeferredValue,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+} from 'react';
 import { GodsightBattleData } from '../../godsight/battletypes/battledata';
 import Avatar from './avatar';
 import { BattleHeader } from './battleheader';
@@ -111,7 +117,7 @@ function ScrollAwareBattleHeader({
         (partyMemberIndex) => battleData['party']['members'][partyMemberIndex],
       );
 
-  useEffect(() => {
+  const restoreScrollPosition = useEffectEvent(() => {
     if (!scrollContainerRef.current) {
       return;
     }
@@ -141,10 +147,10 @@ function ScrollAwareBattleHeader({
         });
       }
     }
-    // Intentionally only run this useEffect on battle updates, as it's intended to
-    // fix content jumping underneath your scroll when new actions are added and not
-    // to run whenever scrolledActionId or scrolledActionOffset update.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  });
+
+  useEffect(() => {
+    restoreScrollPosition();
   }, [battleData]);
 
   return (
