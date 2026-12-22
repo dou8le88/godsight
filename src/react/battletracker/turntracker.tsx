@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useRef, useState } from 'react';
 import { GodsightBattleData } from '../../godsight/battletypes/battledata';
 import Avatar from './avatar';
 import { BattleHeader } from './battleheader';
@@ -12,6 +12,8 @@ function ScrollAwareBattleHeader({
   battleData: GodsightBattleData;
   scrollContainerRef: React.RefObject<HTMLDivElement | null>;
 }) {
+  const maybeOldBattleData = useDeferredValue(battleData);
+
   const [displayedSnapshot, setDisplayedSnapshot] = useState<
     GodsightBattleSnapshot | undefined
   >(undefined);
@@ -114,7 +116,12 @@ function ScrollAwareBattleHeader({
       return;
     }
 
-    if (scrolledActionId !== undefined && scrolledActionOffset !== undefined) {
+    if (maybeOldBattleData['raidId'] !== battleData['raidId']) {
+      scrollContainerRef.current.scroll({ top: 0 });
+    } else if (
+      scrolledActionId !== undefined &&
+      scrolledActionOffset !== undefined
+    ) {
       const action = scrollContainerRef.current.querySelector(
         `.action-container[data-action-id="${scrolledActionId}"]`,
       );
