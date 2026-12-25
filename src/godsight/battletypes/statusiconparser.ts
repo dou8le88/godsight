@@ -56,6 +56,7 @@ export class StatusIconParser {
     { regex: /^1502([1-4])$/, parser: StatusIconParser.lastIndexParser }, // Hype
     { regex: /^7458[1-9]$/, parser: StatusIconParser.lastIndexParser }, // Cheirokmeta
     { regex: /^3000_100\d$/, parser: StatusIconParser.lastIndexParser }, // DMG Fixed
+    { regex: /^7457\d$/, parser: StatusIconParser.lastIndexParser }, // Purity of Nature
 
     // Theion
     {
@@ -67,10 +68,50 @@ export class StatusIconParser {
       regex: /^7743_\d+$/,
       parser: (icon) => icon.split('_').at(-1) || '?',
     },
+    // Wings of Apocalypse
+    {
+      regex: /^7742_\d+$/,
+      parser: (icon) => icon.split('_').at(-1) || '?',
+    },
     // Damage Cut
     {
       regex: /^1019_[0-6]_\d+$/,
       parser: StatusIconParser.emptyParser, // one of the rare statuses where the name will have the value
+    },
+    // Power of the Boundary
+    {
+      regex: /^7980_\d+$/,
+      parser: StatusIconParser.emptyParser,
+    },
+    // Seaside Delight
+    {
+      regex: /^7418_1_\d+$/,
+      parser: (icon) => icon.split('_').at(-1) || '?',
+    },
+    // Supplement DMG type
+    {
+      regex: /^7769_\d$/,
+      parser: StatusIconParser.emptyParser,
+    },
+    // Bridal Bullet
+    {
+      regex: /^6897_\d+$/,
+      parser: (icon) => icon.split('_').at(-1) || '?',
+    },
+    // Boundless Bow
+    {
+      regex: /^7447_1$/,
+      parser: StatusIconParser.emptyParser,
+    },
+    // Healing Boosted (Stackable)
+    {
+      regex: /^1158_2$/,
+      parser: StatusIconParser.emptyParser,
+    },
+    // Healing Cap Boosted (Stackable)
+    {
+      regex: /^1160_2$/,
+      parser: StatusIconParser.emptyParser,
     },
 
     // This parser must always be last, as it solely needs an underscore and would override
