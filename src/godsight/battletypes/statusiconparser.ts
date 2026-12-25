@@ -113,6 +113,11 @@ export class StatusIconParser {
       regex: /^1160_2$/,
       parser: StatusIconParser.emptyParser,
     },
+    // Extinction Lvl
+    {
+      regex: /^7421_\d+$/,
+      parser: (icon) => icon.split('_').at(-1) || '?',
+    },
 
     // This parser must always be last, as it solely needs an underscore and would override
     // any other parser that also has an underscore in the icon string.
