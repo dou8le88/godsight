@@ -98,6 +98,10 @@ const _ResurrectionAvailableScenarioData = z.object({
   'cmd': z.literal(ScenarioCommand._RESURRECTION_AVAILABLE),
 });
 
+const _RevivalScoreCountSCenarioData = z.object({
+  'cmd': z.literal(ScenarioCommand._REVIVAL_SCORE_COUNT),
+});
+
 const _SpecialChangeScenarioData = z.object({
   'cmd': z.literal(ScenarioCommand._SPECIAL_CHANGE),
 });
@@ -176,6 +180,7 @@ export const DownloadScenarioData = z.discriminatedUnion('cmd', [
   _NormalAttackEndScenarioData,
   _OneshotKillScenarioData,
   _ResurrectionAvailableScenarioData,
+  _RevivalScoreCountSCenarioData,
   _SpecialChangeScenarioData,
   _SummonCutinScenarioData,
   _UniqueGaugeScenarioData,

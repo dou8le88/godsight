@@ -1287,40 +1287,6 @@ export class BattleScenarioParser {
             godsightBattleData['skippedActionsDueToParseErrors'] = true;
           } else {
             const summonScenario = summonScenarioParseResult.data;
-            const subactions = this._parseScenarioData(
-              scenarioData.slice(i + 1),
-              gbfBattleData,
-              godsightBattleData,
-              isBossAttackPhase,
-              /* isRecursive */ true,
-              /* stopOnMainAction */ false,
-            );
-            // This is meant to guard against other characters stealing credit
-            // for effects caused by summoning when using party 2 or 3 in Babyl.
-            // Kinda hacky.
-            const maybeMeaninglessAbilityActionIdx = godsightBattleData[
-              'babylParties'
-            ]
-              ? subactions.actions.findIndex(
-                  (a) =>
-                    a instanceof AbilityAction &&
-                    a.name ==
-                      this.UnnamedAbility[this.settings['gameLanguage']],
-                )
-              : -1;
-            if (maybeMeaninglessAbilityActionIdx != -1) {
-              subactions.actions = [
-                ...subactions.actions.slice(
-                  0,
-                  maybeMeaninglessAbilityActionIdx,
-                ),
-                ...subactions.actions[maybeMeaninglessAbilityActionIdx]
-                  .subactions,
-                ...subactions.actions.slice(
-                  maybeMeaninglessAbilityActionIdx + 1,
-                ),
-              ].filter(identity);
-            }
             let summonDamage: SummonDamageInstance[] = [];
             const unfixedSummonDamage = summonScenario['list'].map(
               (l) => l['damage'],
@@ -1369,6 +1335,40 @@ export class BattleScenarioParser {
               );
               return damageInstance;
             });
+            const subactions = this._parseScenarioData(
+              scenarioData.slice(i + 1),
+              gbfBattleData,
+              godsightBattleData,
+              isBossAttackPhase,
+              /* isRecursive */ true,
+              /* stopOnMainAction */ false,
+            );
+            // This is meant to guard against other characters stealing credit
+            // for effects caused by summoning when using party 2 or 3 in Babyl.
+            // Kinda hacky.
+            const maybeMeaninglessAbilityActionIdx = godsightBattleData[
+              'babylParties'
+            ]
+              ? subactions.actions.findIndex(
+                  (a) =>
+                    a instanceof AbilityAction &&
+                    a.name ==
+                      this.UnnamedAbility[this.settings['gameLanguage']],
+                )
+              : -1;
+            if (maybeMeaninglessAbilityActionIdx != -1) {
+              subactions.actions = [
+                ...subactions.actions.slice(
+                  0,
+                  maybeMeaninglessAbilityActionIdx,
+                ),
+                ...subactions.actions[maybeMeaninglessAbilityActionIdx]
+                  .subactions,
+                ...subactions.actions.slice(
+                  maybeMeaninglessAbilityActionIdx + 1,
+                ),
+              ].filter(identity);
+            }
             // This occurs due to the fact that you can reskin summons. There are two summon commands,
             // one to show the summon animation and one to show the actual damage.
             const summonAction = subactions.actions.find(
@@ -1815,37 +1815,61 @@ export class BattleScenarioParser {
           } else {
             const resurrectionScenario = resurrectionScenarioParseResult.data;
 
-            BattleActionHelper.updateReceiverHp(
-              godsightBattleData,
-              Actor.PLAYER,
-              resurrectionScenario['index'],
-              resurrectionScenario['hp'],
-              resurrectionScenario['hpmax'],
-            );
+            if (resurrectionScenario['to'] == Actor.BOSS) {
+              BattleActionHelper.updateReceiverHp(
+                godsightBattleData,
+                Actor.BOSS,
+                resurrectionScenario['pos'],
+                resurrectionScenario['hp'],
+                resurrectionScenario['hpmax'],
+              );
 
-            const characterIndex = BattleActionHelper.getActorIndex(
-              godsightBattleData['party'],
-              Actor.PLAYER,
-              resurrectionScenario['pos'],
-            );
+              const resurrectedAction = new ResurrectedAction(
+                BattleActionHelper.getActorName(
+                  godsightBattleData['boss'],
+                  godsightBattleData['party'],
+                  Actor.BOSS,
+                  resurrectionScenario['pos'],
+                ),
+                'its passive effect',
+                !isBossAttackPhase,
+                BattleDataHelper.getCurrentBattleState(godsightBattleData),
+              );
+              actions.push(resurrectedAction);
+            } else {
+              BattleActionHelper.updateReceiverHp(
+                godsightBattleData,
+                Actor.PLAYER,
+                resurrectionScenario['index']!,
+                resurrectionScenario['hp'],
+                resurrectionScenario['hpmax'],
+              );
 
-            if (godsightBattleData['party']['members'][characterIndex]) {
-              godsightBattleData['party']['members'][characterIndex]['alive'] =
-                true;
-            }
-
-            const resurrectedAction = new ResurrectedAction(
-              BattleActionHelper.getActorName(
-                godsightBattleData['boss'],
+              const characterIndex = BattleActionHelper.getActorIndex(
                 godsightBattleData['party'],
                 Actor.PLAYER,
                 resurrectionScenario['pos'],
-              ),
-              resurrectionScenario['name'],
-              !isBossAttackPhase,
-              BattleDataHelper.getCurrentBattleState(godsightBattleData),
-            );
-            actions.push(resurrectedAction);
+              );
+
+              if (godsightBattleData['party']['members'][characterIndex]) {
+                godsightBattleData['party']['members'][characterIndex][
+                  'alive'
+                ] = true;
+              }
+
+              const resurrectedAction = new ResurrectedAction(
+                BattleActionHelper.getActorName(
+                  godsightBattleData['boss'],
+                  godsightBattleData['party'],
+                  Actor.PLAYER,
+                  resurrectionScenario['pos'],
+                ),
+                resurrectionScenario['name'] || 'Unknown',
+                !isBossAttackPhase,
+                BattleDataHelper.getCurrentBattleState(godsightBattleData),
+              );
+              actions.push(resurrectedAction);
+            }
           }
           break;
         }
@@ -2142,6 +2166,7 @@ export class BattleScenarioParser {
         case ScenarioCommand._POTIONS_CHANGED:
         case ScenarioCommand._EVENT_POTIONS_CHANGED:
         case ScenarioCommand._RESURRECTION_AVAILABLE:
+        case ScenarioCommand._REVIVAL_SCORE_COUNT:
         case ScenarioCommand._SCREEN_EFFECT:
         case ScenarioCommand._SPECIAL_CHANGE:
         case ScenarioCommand._SUMMON_CUTIN:
