@@ -47,6 +47,15 @@ export class BattleDataHelper {
           };
         }),
       ],
+      'omen': battleData['omen']
+        ? {
+            ...battleData['omen'],
+            'cancelConditions': [...battleData['omen']['cancelConditions']],
+            'targetPositions': battleData['omen']['targetPositions']
+              ? [...battleData['omen']['targetPositions']]
+              : undefined,
+          }
+        : undefined,
     };
 
     return snapshot;

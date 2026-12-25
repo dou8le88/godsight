@@ -24,6 +24,7 @@ import { StandbyAction } from './standbyaction';
 import { SummonAction } from './summonaction';
 import { TurnChangeAction } from './turnchangeaction';
 import { WindowEffectAction } from './windoweffectaction';
+import { ReadiedOmenAction } from './readiedomenaction';
 
 export class BattleActionParser {
   static fromJSON(json: Record<string, unknown>): BattleAction | undefined {
@@ -101,6 +102,9 @@ export class BattleActionParser {
 
         case ActionType.STAR_CHARACTER_RESCUE:
           return DBStarCharacterRescueAction.fromJSON(json);
+
+        case ActionType.READIED_OMEN:
+          return ReadiedOmenAction.fromJSON(json);
 
         default:
           console.error(`Unknown action type ${actionType}!`);

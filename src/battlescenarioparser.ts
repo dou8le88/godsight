@@ -90,7 +90,11 @@ import {
   GodsightPartyMemberData,
   PartyFormationHelper,
 } from './godsight/battletypes/partyformationdata';
-import { GranblueBattleData } from './gbf/battletypes/battledata';
+import {
+  BattleStatus,
+  GranblueBattleData,
+  Omen,
+} from './gbf/battletypes/battledata';
 import { BattleActionHelper } from './godsight/battletypes/battleactionhelper';
 import { ResurrectionScenarioData } from './gbf/battletypes/scenariodata/resurrectionscenariodata';
 import { ResurrectedAction } from './godsight/battletypes/resurrectedaction';
@@ -116,6 +120,7 @@ import {
 import { JPLanguageTest } from './util/jplanguagetest';
 import { z } from 'zod';
 import { BattleDataHelper } from './godsight/battletypes/battledatahelper';
+import { GodsightOmen } from './godsight/battletypes/omen';
 
 export class BattleScenarioParser {
   constructor(private settings: GodsightSettings) {}
@@ -298,6 +303,14 @@ export class BattleScenarioParser {
                 );
                 return damageInstance;
               });
+
+            if (
+              godsightBattleData['omen'] &&
+              godsightBattleData['omen']['name'] ==
+                bossSpecialAttackScenario['name']
+            ) {
+              delete godsightBattleData['omen'];
+            }
 
             const subactions = this._parseScenarioData(
               scenarioData.slice(i + 1),
@@ -1717,9 +1730,18 @@ export class BattleScenarioParser {
             godsightBattleData['skippedActionsDueToParseErrors'] = true;
           } else {
             const omenCancelScenario = omenCancelScenarioParseResult.data;
+
+            const omenName = godsightBattleData['omen']
+              ? godsightBattleData['omen']['name']
+              : 'Unknown';
+
+            delete godsightBattleData['omen'];
+
             const omenCancelAction = new OmenCancelAction(
+              omenName,
               godsightBattleData['boss'][omenCancelScenario['pos']]['name'],
               !isBossAttackPhase,
+              BattleDataHelper.getCurrentBattleState(godsightBattleData),
             );
             actions.push(omenCancelAction);
           }
@@ -2483,6 +2505,8 @@ export class BattleScenarioParser {
         ) as Record<string | number, number[]>)
       : undefined;
 
+    const bosses = startData['boss']['param'].map((b) => this.getBossData(b));
+
     const battleData: GodsightBattleData = {
       'raidId': startData['raid_id'],
       'questId': startData['quest_id'],
@@ -2496,6 +2520,7 @@ export class BattleScenarioParser {
       ),
       'fatedChainGauge': startData['chain_burst_gauge'] || 0,
       'battleProgressStatus': BattleProgressStatus.ACTIVE,
+      'omen': this.getOmen(startData, bosses),
       'isBabyl': !!startData['tower_party'],
       'currentBabylParty':
         startData['tower_front_party_num'] !== undefined
@@ -2534,7 +2559,7 @@ export class BattleScenarioParser {
             'cooldown': startData['supporter']['recast'],
           }
         : undefined,
-      'boss': startData['boss']['param'].map((b) => this.getBossData(b)),
+      'boss': bosses,
       'turnData': {},
       'battleStartSnapshot': {
         'wave': (startData['battle'] && startData['battle']['count']) || 1,
@@ -2686,6 +2711,60 @@ export class BattleScenarioParser {
     }
 
     return battleData;
+  }
+
+  public getOmen(
+    gbfData: StartData | BattleStatus,
+    bosses: GodsightBossData[],
+  ): GodsightOmen | undefined {
+    let omens: Omen[] = [];
+    if (
+      gbfData['special_skill_indicate'] &&
+      gbfData['special_skill_indicate'].length
+    ) {
+      omens = gbfData['special_skill_indicate'];
+    } else {
+      // Battle start omens can hide in start data's battle status.
+      const status = (gbfData as StartData)['status'];
+      if (
+        status &&
+        status['special_skill_indicate'] &&
+        status['special_skill_indicate'].length
+      ) {
+        omens = status['special_skill_indicate'];
+      }
+    }
+
+    if (omens.length) {
+      if (omens.length > 1) {
+        const names = omens
+          .map((omen) => omen['special_skill_name'])
+          .join(', ');
+        console.warn(
+          `Unexpected omen count ${omens.length} from start data: ${names}`,
+        );
+      }
+
+      const omen = omens[0];
+
+      const godsightOmen: GodsightOmen = {
+        'name': omen['special_skill_name'],
+        'sourceName': bosses[omen['pos']]['name'],
+        'type': omen['special_skill_type'],
+        'readiedByMaxDiamonds': omen['is_ct_max'],
+        'targetAll': omen['is_target_all'],
+        'autoGuardable': omen['is_auto_guard'],
+        'description': omen['special_skill_comment']
+          .replaceAll('\u003Cbr\u003E\u003Cbr\u003E', '\n\n- ')
+          .replaceAll('\u003Cbr\u003E', '\n- '),
+        'cancelConditions': omen['interrupt_display_text'],
+        'targetPositions': omen['target_character_pos'],
+      };
+
+      return godsightOmen;
+    } else {
+      return undefined;
+    }
   }
 
   public processTurnActionData(

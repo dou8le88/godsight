@@ -1,4 +1,5 @@
 import { Actor } from '../../gbf/battletypes/scenariodata/mechanics/actor';
+import { OmenType } from '../../gbf/battletypes/scenariodata/mechanics/omentype';
 import { GodsightBattleData } from '../../godsight/battletypes/battledata';
 import {
   BossSnapshot,
@@ -62,6 +63,8 @@ export function BattleHeader({
       ' Some battle actions failed schema validation (this is a bug with the extension, please report it).';
   }
 
+  const omen = snapshotOverride ? snapshotOverride['omen'] : battleData['omen'];
+
   return (
     <div className="battle-metadata">
       <div className="boss-name">
@@ -94,6 +97,29 @@ export function BattleHeader({
       {settings['displayDPM'] ? (
         <div className="dpm-calculation">
           {Math.round(totalDamage / dpmDivisor).toLocaleString()} DPM
+        </div>
+      ) : (
+        <></>
+      )}
+      {omen ? (
+        <div
+          className="omen"
+          title={omen['description']}
+        >
+          <div className={`omen-icon type-${omen['type']}`}>
+            {omen['type'] == OmenType.STANCE ? '⚔' : '❆'}
+          </div>
+          <div className="omen-name">{omen['name']}</div>
+          <div className="cancel-conditions">
+            {omen['cancelConditions'].map((condition) => (
+              <div
+                key={condition}
+                className="condition"
+              >
+                {condition}
+              </div>
+            ))}
+          </div>
         </div>
       ) : (
         <></>

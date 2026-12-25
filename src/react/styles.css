@@ -887,6 +887,8 @@ body,
     display: flex;
     align-items: center;
     column-gap: 10px;
+    height: 50px;
+    width: 100%;
 
     .boss-name {
       font-size: 20px;
@@ -906,6 +908,64 @@ body,
     .dpm-calculation {
       font-size: 16px;
       margin-left: 10px;
+    }
+
+    .omen {
+      cursor: help;
+      display: flex;
+      width: 100%;
+      max-width: 300px;
+      align-items: center;
+      justify-content: flex-start;
+      column-gap: 20px;
+      color: #aba395;
+      border-top: 1px solid transparent;
+      border-bottom: 1px solid transparent;
+      background:
+        linear-gradient(
+            to right,
+            #690f0e00,
+            #690f0ed0 10%,
+            #690f0ed0 90%,
+            #690f0e00
+          )
+          padding-box,
+        linear-gradient(
+            to right,
+            #db625900,
+            #db6259 10%,
+            #db6259 90%,
+            #db625900
+          )
+          border-box;
+      padding: 2px 30px;
+      font-weight: bold;
+      font-size: 11px;
+
+      .cancel-conditions {
+        display: flex;
+        flex-direction: column;
+        row-gap: 5px;
+      }
+
+      .omen-icon {
+        font-size: 16px;
+
+        &.type-1 {
+          text-shadow:
+            -1px -1px 0 #91733b,
+            1px -1px 0 #91733b,
+            -1px 1px 0 #91733b,
+            1px 1px 0 #91733b;
+        }
+        &.type-2 {
+          text-shadow:
+            -1px -1px 0 purple,
+            1px -1px 0 purple,
+            -1px 1px 0 purple,
+            1px 1px 0 purple;
+        }
+      }
     }
   }
 
@@ -1062,6 +1122,10 @@ body,
           }
 
           .action-description {
+            &.preserve-newlines {
+              white-space: pre-line;
+            }
+
             /* subactions */
             .action-description {
               color: #a0bbc7;

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ScenarioList } from './scenariolist';
 import { DownloadScenarioData } from './downloadscenariodata';
+import { OmenType } from './scenariodata/mechanics/omentype';
 
 export const GroupGaugeStatus = z.object({
   'value': z.coerce.number(),
@@ -15,6 +16,20 @@ export const SummonData = z.object({
    */
   'recast': z.coerce.number(),
 });
+
+export const Omen = z.object({
+  'pos': z.coerce.number(),
+  'special_skill_name': z.string(),
+  'special_skill_type': z.enum(OmenType),
+  'is_ct_max': z.boolean(),
+  'is_target_all': z.boolean(),
+  'is_auto_guard': z.boolean(),
+  'special_skill_comment': z.string(),
+  'interrupt_display_text': z.array(z.string()),
+  'target_character_pos': z.array(z.number()).optional(),
+});
+
+export type Omen = z.infer<typeof Omen>;
 
 export const BattleStatus = z.object({
   'turn': z.coerce.number(),
@@ -32,7 +47,10 @@ export const BattleStatus = z.object({
       'recast': z.coerce.number(),
     }),
   ),
+  'special_skill_indicate': z.array(Omen).optional(),
 });
+
+export type BattleStatus = z.infer<typeof BattleStatus>;
 
 export const GranblueBattleData = z.object({
   'scenario': ScenarioList,

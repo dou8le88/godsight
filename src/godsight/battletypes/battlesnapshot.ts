@@ -1,4 +1,5 @@
 import { GameElementValue } from '../../gbf/battletypes/scenariodata/mechanics/element';
+import { GodsightOmen } from './omen';
 
 export interface BossSnapshot {
   'name': string;
@@ -23,4 +24,5 @@ export interface GodsightBattleSnapshot {
   'wave': number;
   'bosses': BossSnapshot[];
   'characters': CharacterSnapshot[];
+  'omen'?: GodsightOmen;
 }

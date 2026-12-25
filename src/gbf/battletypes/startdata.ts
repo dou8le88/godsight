@@ -1,4 +1,4 @@
-import { BattleStatus, GranblueBattleData } from './battledata';
+import { BattleStatus, GranblueBattleData, Omen } from './battledata';
 import { GameElementSchema } from './scenariodata/mechanics/element';
 import { z } from 'zod';
 import { MultiLanguageStringSchema } from './scenariodata/multilanguagestring';
@@ -171,6 +171,7 @@ export const StartData = GranblueBattleData.extend({
   'supporter': z.nullable(StartSummonData),
   'status': z.optional(BattleStatus),
   'chain_burst_gauge': z.optional(z.coerce.number()),
+  'special_skill_indicate': z.array(Omen).optional(),
 
   /** Tower of Babyl extra parties */
   'tower_party': z.optional(

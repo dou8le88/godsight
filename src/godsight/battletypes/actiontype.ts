@@ -29,6 +29,7 @@ export enum ActionType {
   DAMAGE_DEALT_MULTIHIT = 'damage_dealt_multihit',
   FORM_CHANGE = 'form_change',
   HEAL = 'heal',
+  READIED_OMEN = 'readied_omen',
   REPLACED_CHARACTER = 'replaced_character',
   RESURRECTED = 'resurrected',
   RETREAT = 'retreat',

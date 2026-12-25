@@ -1,5 +1,5 @@
 import { startTransition, useEffect, useState } from 'react';
-import { produce } from 'immer';
+import { produce, current } from 'immer';
 import WrongWebsiteBanner from './wrongwebsitebanner';
 import {
   GranblueBattleData,
@@ -31,6 +31,9 @@ import { SettingsManager } from '../godsight/settings/settingsmanager';
 import { JPLanguageTest } from '../util/jplanguagetest';
 import { z } from 'zod';
 import { TestBuilder } from './testbuilder';
+import { ReadiedOmenAction } from '../godsight/battletypes/readiedomenaction';
+import { BattleDataHelper } from '../godsight/battletypes/battledatahelper';
+import { GodsightOmen } from '../godsight/battletypes/omen';
 
 const NoKnownActiveBattleNotificationKey = 'NoKnownActiveBattle';
 const LoadedIntoRaidNotificationKey = 'LoadedIntoRaid';
@@ -125,6 +128,46 @@ export default function GodsightPanel() {
     number | undefined
   >(undefined);
 
+  function addOmenActionIfExists(
+    godsightBattleData: GodsightBattleData,
+    existingRaid: GodsightBattleData | { 'omen'?: GodsightOmen } | undefined,
+  ) {
+    const previousDataExists = !!existingRaid;
+    const oldBattleDataHasOmen = !!(previousDataExists && existingRaid['omen']);
+    const oldOmenMatchesNewOmen =
+      godsightBattleData['omen'] &&
+      oldBattleDataHasOmen &&
+      existingRaid['omen']!['name'] == godsightBattleData['omen']!['name'];
+
+    if (
+      godsightBattleData['omen'] &&
+      (!previousDataExists ||
+        (previousDataExists &&
+          (!oldBattleDataHasOmen || !oldOmenMatchesNewOmen)))
+    ) {
+      if (!godsightBattleData['turnData'][godsightBattleData['currentTurn']]) {
+        godsightBattleData['turnData'][godsightBattleData['currentTurn']] = {
+          'turnStats': StatsUpdateHelper.getEmptyStats(),
+          'beforeBossTurnStats': StatsUpdateHelper.getEmptyStats(),
+          'characterCurrentTurnStats': {},
+          'characterBeforeBossTurnStats': {},
+          'turnActions': [],
+        };
+      }
+
+      godsightBattleData['turnData'][godsightBattleData['currentTurn']][
+        'turnActions'
+      ].push(
+        new ReadiedOmenAction(
+          godsightBattleData['omen']['sourceName'],
+          godsightBattleData['omen']['name'],
+          godsightBattleData['omen']['description'],
+          BattleDataHelper.getCurrentBattleState(godsightBattleData),
+        ),
+      );
+    }
+  }
+
   // Only listen for network requests when we're inspecting GBF.
   useEffect(() => {
     if (!onGbfPage) return;
@@ -218,6 +261,8 @@ export default function GodsightPanel() {
       if ('updateTurnTo' in godsightBattleData) {
         godsightBattleData['currentTurn'] = godsightBattleData['updateTurnTo']!;
         delete godsightBattleData['updateTurnTo'];
+
+        addOmenActionIfExists(godsightBattleData, existingRaid);
       }
 
       storageManager.setBattleData(
@@ -470,6 +515,57 @@ export default function GodsightPanel() {
             }
             setLastUpdatedBattle(draft['raidId']);
             delete draft['updateRaidIdTo'];
+          }
+
+          if (data['status']) {
+            const newOmen = battleScenarioParser.getOmen(
+              data['status'],
+              draft['boss'],
+            );
+
+            const existingOmen = {
+              'omen': (draft['omen'] && current(draft['omen'])) || undefined,
+            };
+            draft['omen'] = newOmen;
+
+            addOmenActionIfExists(draft, existingOmen);
+
+            if (newOmen && draft['omen']) {
+              draft['omen']['cancelConditions'] = [
+                ...newOmen['cancelConditions'],
+              ];
+
+              // Update the last snapshot with the updated cancel conditions as well.
+              const turn = draft['turnData'][draft['currentTurn']];
+              if (turn) {
+                const lastActionWithSnapshot = turn['turnActions'].findLast(
+                  (action) => action.getBattleStateSnapshot(),
+                );
+
+                if (lastActionWithSnapshot) {
+                  const allActions = [
+                    lastActionWithSnapshot,
+                    ...lastActionWithSnapshot.subactions,
+                  ];
+
+                  const lastSubactionWithSnapshot = allActions.findLast(
+                    (action) => action.battleState,
+                  );
+
+                  if (
+                    lastSubactionWithSnapshot &&
+                    lastSubactionWithSnapshot.battleState &&
+                    lastSubactionWithSnapshot.battleState['omen']
+                  ) {
+                    lastSubactionWithSnapshot.battleState['omen'][
+                      'cancelConditions'
+                    ] = [...newOmen['cancelConditions']];
+                  }
+                }
+              }
+            }
+          } else {
+            delete draft['omen'];
           }
         });
 

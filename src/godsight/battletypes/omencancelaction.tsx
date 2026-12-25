@@ -4,14 +4,17 @@ import { BattleAction } from './battleaction';
 import { StatsUpdate, StatsUpdateHelper } from './stats';
 import { assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
+import { GodsightBattleSnapshot } from './battlesnapshot';
 
 export class OmenCancelAction extends BattleAction {
   public actionType: ActionType = ActionType.OMEN_CANCELLED;
   public subactions: BattleAction[] = [];
 
   constructor(
+    public omenName: string,
     public bossName: string,
     public beforeBossTurn: boolean,
+    public battleState: GodsightBattleSnapshot,
   ) {
     super();
   }
@@ -26,7 +29,7 @@ export class OmenCancelAction extends BattleAction {
         key={key}
         className="action-description"
       >
-        {this.bossName}&apos;s omen was canceled!
+        {this.bossName}&apos;s omen &quot;{this.omenName}&quot; was canceled!
       </div>
     );
   }
@@ -37,8 +40,10 @@ export class OmenCancelAction extends BattleAction {
     const actionType = json['actionType'];
     if (actionType == ActionType.OMEN_CANCELLED) {
       return new OmenCancelAction(
+        assertNotNullOrUndefined(json['omenName'] as string),
         assertNotNullOrUndefined(json['bossName'] as string),
         assertNotNullOrUndefined(json['beforeBossTurn'] as boolean),
+        assertNotNullOrUndefined(json['battleState'] as GodsightBattleSnapshot),
       );
     } else {
       console.error(`OmenCancelAction.fromJSON called on ${json}`);

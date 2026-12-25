@@ -8,6 +8,7 @@ import {
 import { TurnData } from './turndata';
 import { GodsightSummonData } from './summondata';
 import { GodsightBattleSnapshot } from './battlesnapshot';
+import { GodsightOmen } from './omen';
 
 export interface GodsightBattleData {
   'raidId': number;
@@ -31,6 +32,7 @@ export interface GodsightBattleData {
   'firstRecorded': number;
   'lastUpdated': number;
   'party': GodsightPartyFormationData;
+  'omen'?: GodsightOmen;
   'lyriaIndex': number;
   'summons': GodsightSummonData[];
   'supportSummon'?: GodsightSummonData;
