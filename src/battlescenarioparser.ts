@@ -2167,6 +2167,7 @@ export class BattleScenarioParser {
         case ScenarioCommand._EVENT_POTIONS_CHANGED:
         case ScenarioCommand._RESURRECTION_AVAILABLE:
         case ScenarioCommand._REVIVAL_SCORE_COUNT:
+        case ScenarioCommand._RUPIES:
         case ScenarioCommand._SCREEN_EFFECT:
         case ScenarioCommand._SPECIAL_CHANGE:
         case ScenarioCommand._SUMMON_CUTIN:

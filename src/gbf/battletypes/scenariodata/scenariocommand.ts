@@ -251,6 +251,7 @@ export enum ScenarioCommand {
   _ONESHOT_KILL = 'oneshot_onekill',
   _RESURRECTION_AVAILABLE = 'resurrection_available',
   _REVIVAL_SCORE_COUNT = 'revival_score_attack_count',
+  _RUPIES = 'lupi',
   /**
    * Sometimes we can get empty scenario commands, this serves as a parser placeholder for them.
    */
