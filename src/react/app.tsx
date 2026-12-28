@@ -534,32 +534,57 @@ export default function GodsightPanel() {
               draft['omen']['cancelConditions'] = [
                 ...newOmen['cancelConditions'],
               ];
+              const latestOmen = draft['omen'];
 
-              // Update the last snapshot with the updated cancel conditions as well.
+              // Update the last action with the updated cancel conditions as well, if they've changed.
               const turn = draft['turnData'][draft['currentTurn']];
               if (turn) {
                 const lastActionWithSnapshot = turn['turnActions'].findLast(
                   (action) => action.getBattleStateSnapshot(),
                 );
 
+                let cancelConditionsChanged = false;
+
                 if (lastActionWithSnapshot) {
-                  const allActions = [
-                    lastActionWithSnapshot,
-                    ...lastActionWithSnapshot.subactions,
-                  ];
-
-                  const lastSubactionWithSnapshot = allActions.findLast(
-                    (action) => action.battleState,
-                  );
-
+                  const snapshot =
+                    lastActionWithSnapshot.getBattleStateSnapshot();
                   if (
-                    lastSubactionWithSnapshot &&
-                    lastSubactionWithSnapshot.battleState &&
-                    lastSubactionWithSnapshot.battleState['omen']
+                    snapshot &&
+                    snapshot['omen'] &&
+                    !snapshot['omen']['cancelConditions'].every((condition) =>
+                      latestOmen['cancelConditions'].includes(condition),
+                    )
                   ) {
-                    lastSubactionWithSnapshot.battleState['omen'][
-                      'cancelConditions'
-                    ] = [...newOmen['cancelConditions']];
+                    cancelConditionsChanged = true;
+                  }
+                }
+
+                if (cancelConditionsChanged) {
+                  const lastAction = turn['turnActions'].at(-1);
+
+                  if (lastAction) {
+                    const allActions = [lastAction, ...lastAction.subactions];
+
+                    const lastSubactionWithSnapshot =
+                      allActions.findLast((action) => action.battleState) ||
+                      allActions.at(-1);
+
+                    if (
+                      lastSubactionWithSnapshot &&
+                      lastSubactionWithSnapshot.battleState &&
+                      lastSubactionWithSnapshot.battleState['omen']
+                    ) {
+                      lastSubactionWithSnapshot.battleState['omen'][
+                        'cancelConditions'
+                      ] = [...newOmen['cancelConditions']];
+                    } else if (lastSubactionWithSnapshot) {
+                      // Some omens have conditions like "use X buff skills" that often don't
+                      // produce a snapshot from the parser due to to the action that cancels
+                      // them not actually altering any battle state we snapshot besides the omen
+                      // itself. So add a snapshot in such cases.
+                      lastSubactionWithSnapshot.battleState =
+                        BattleDataHelper.getCurrentBattleState(draft);
+                    }
                   }
                 }
               }
