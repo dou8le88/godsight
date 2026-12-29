@@ -1,3 +1,4 @@
+import { UNREASONABLE_MAX_CHARGE_DIAMONDS } from '../../godsight/battletypes/bossdata';
 import { GodsightOmen } from '../../godsight/battletypes/omen';
 import { range } from '../../util/range';
 
@@ -11,7 +12,7 @@ export function ChargeDiamonds({
   omen: GodsightOmen | undefined;
 }) {
   let diamonds: string[] = [];
-  if (maxDiamonds < 20) {
+  if (maxDiamonds < UNREASONABLE_MAX_CHARGE_DIAMONDS) {
     // Diamondless enemies get their max diamonds set to meme numbers like 9999
     // Realistically no enemy has more than like 10.
     diamonds = range(1, maxDiamonds).map((_val, idx) =>

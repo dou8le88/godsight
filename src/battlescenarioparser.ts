@@ -48,7 +48,10 @@ import {
 import { AbilityAction } from './godsight/battletypes/abilityaction';
 import { BattleAction } from './godsight/battletypes/battleaction';
 import { GodsightBattleData } from './godsight/battletypes/battledata';
-import { GodsightBossData } from './godsight/battletypes/bossdata';
+import {
+  GodsightBossData,
+  UNREASONABLE_MAX_CHARGE_DIAMONDS,
+} from './godsight/battletypes/bossdata';
 import { BossSpecialAttackAction } from './godsight/battletypes/bossspecialattackaction';
 import { CAMeterChangedAction } from './godsight/battletypes/cameterchangedaction';
 import { ChargedAttackAction } from './godsight/battletypes/chargedattackaction';
@@ -361,6 +364,7 @@ export class BattleScenarioParser {
             // handle not getting any bar (due to debuffs, already being at max, etc.)
             // or diamondless enemies getting funny calcs.
             if (
+              meterChangedAction &&
               meterChangedAction.change != 0 &&
               Math.abs(meterChangedAction.change) < 1000
             ) {
@@ -2241,7 +2245,9 @@ export class BattleScenarioParser {
     meterChangeScenario: ChargeAttackMeterChangedScenario,
     battleData: GodsightBattleData,
     isBossAttackPhase: boolean,
-  ): CAMeterChangedAction {
+  ): CAMeterChangedAction | undefined {
+    let ignore = false;
+
     const position = meterChangeScenario['pos'];
     const target = meterChangeScenario['to'];
     let newValue = meterChangeScenario['value'];
@@ -2256,27 +2262,33 @@ export class BattleScenarioParser {
       change = newValue - initialValue;
     } else {
       const boss = battleData['boss'][position];
-      initialValue = boss['currentDiamonds'];
-      newValue = meterChangeScenario['max'] - newValue;
-      change = newValue - initialValue;
-      boss['currentDiamonds'] = newValue;
+      if (boss['maxDiamonds'] > UNREASONABLE_MAX_CHARGE_DIAMONDS) {
+        ignore = true;
+      } else {
+        initialValue = boss['currentDiamonds'];
+        newValue = meterChangeScenario['max'] - newValue;
+        change = newValue - initialValue;
+        boss['currentDiamonds'] = newValue;
+      }
     }
 
-    const action = new CAMeterChangedAction(
-      target,
-      BattleActionHelper.getActorName(
-        battleData['boss'],
-        battleData['party'],
-        meterChangeScenario['to'],
-        meterChangeScenario['pos'],
-      ),
-      newValue,
-      change,
-      !isBossAttackPhase,
-      BattleDataHelper.getCurrentBattleState(battleData),
-    );
-
-    return action;
+    if (ignore) {
+      return undefined;
+    } else {
+      return new CAMeterChangedAction(
+        target,
+        BattleActionHelper.getActorName(
+          battleData['boss'],
+          battleData['party'],
+          meterChangeScenario['to'],
+          meterChangeScenario['pos'],
+        ),
+        newValue,
+        change,
+        !isBossAttackPhase,
+        BattleDataHelper.getCurrentBattleState(battleData),
+      );
+    }
   }
 
   private handleMessageScenario(
