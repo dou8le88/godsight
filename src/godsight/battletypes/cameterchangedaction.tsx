@@ -5,6 +5,7 @@ import { BattleAction } from './battleaction';
 import { StatsUpdate, StatsUpdateHelper } from './stats';
 import { assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
+import { GodsightBattleSnapshot } from './battlesnapshot';
 
 export class CAMeterChangedAction extends BattleAction {
   public actionType: ActionType = ActionType.CA_METER_CHANGED;
@@ -16,6 +17,7 @@ export class CAMeterChangedAction extends BattleAction {
     public newValue: number,
     public change: number,
     public beforeBossTurn: boolean,
+    public battleState: GodsightBattleSnapshot,
   ) {
     super();
   }
@@ -64,6 +66,7 @@ export class CAMeterChangedAction extends BattleAction {
         assertNotNullOrUndefined(json['newValue'] as number),
         assertNotNullOrUndefined(json['change'] as number),
         assertNotNullOrUndefined(json['beforeBossTurn'] as boolean),
+        assertNotNullOrUndefined(json['battleState'] as GodsightBattleSnapshot),
       );
     } else {
       console.error(`CAMeterChangedAction.fromJSON called on ${json}`);

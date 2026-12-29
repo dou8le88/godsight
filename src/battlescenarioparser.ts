@@ -2273,6 +2273,7 @@ export class BattleScenarioParser {
       newValue,
       change,
       !isBossAttackPhase,
+      BattleDataHelper.getCurrentBattleState(battleData),
     );
 
     return action;
@@ -2596,6 +2597,8 @@ export class BattleScenarioParser {
             'hpCurrent': bossData['hpCurrent'],
             'hpMax': bossData['hpMax'],
             'element': bossData['element'],
+            'currentDiamonds': bossData['currentDiamonds'],
+            'maxDiamonds': bossData['maxDiamonds'],
           };
         }),
         'characters': [
@@ -2607,6 +2610,8 @@ export class BattleScenarioParser {
               'name': characterData['name'],
               'hp': characterData['hp'],
               'hpMax': characterData['hpMax'],
+              'meter': characterData['meter'],
+              'meterMax': characterData['meterMax'],
               'element': characterData['element'],
               'alive': characterData['alive'],
               'portraitImageId': characterData['portraitImageId'],
@@ -2622,6 +2627,8 @@ export class BattleScenarioParser {
               'name': characterData['name'],
               'hp': characterData['hp'],
               'hpMax': characterData['hpMax'],
+              'meter': characterData['meter'],
+              'meterMax': characterData['meterMax'],
               'element': characterData['element'],
               'alive': characterData['alive'],
               'portraitImageId': characterData['portraitImageId'],

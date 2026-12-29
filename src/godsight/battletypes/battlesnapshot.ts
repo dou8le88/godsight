@@ -5,6 +5,8 @@ export interface BossSnapshot {
   'name': string;
   'hpCurrent': number;
   'hpMax': number;
+  'currentDiamonds': number;
+  'maxDiamonds': number;
   'element': GameElementValue;
 }
 
@@ -13,6 +15,8 @@ export interface CharacterSnapshot {
   'name': string;
   'hp': number;
   'hpMax': number;
+  'meter': number;
+  'meterMax': number;
   'element': GameElementValue;
   'alive': boolean;
   'portraitImageId': string;

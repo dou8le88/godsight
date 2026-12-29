@@ -21,7 +21,7 @@ export function HpBar({
   function getWrapper(jsx: JSX.Element) {
     return actor == Actor.PLAYER ? (
       <div
-        className="avatar-hp-bar-wrapper"
+        className="avatar-resource-bar-wrapper"
         title={`${currentHp.toLocaleString()} / ${maxHp.toLocaleString()}`}
       >
         {jsx}
@@ -48,9 +48,9 @@ export function HpBar({
     actor == Actor.PLAYER && rawCurrentHpPercent <= 25 ? 'critical' : '';
 
   return getWrapper(
-    <div className={`hp-bar ${actor} ${additionalClasses}`}>
-      <div className="dynamic-hp-bar-wrapper">
-        <ViewTransition update={animateHpChange ? 'hp-decrease' : 'none'}>
+    <div className={`resource-bar resource-hp ${actor} ${additionalClasses}`}>
+      <div className="dynamic-resource-bar-wrapper">
+        <ViewTransition update={animateHpChange ? 'resource-decrease' : 'none'}>
           <div
             className="damage-diff"
             style={{
@@ -58,15 +58,15 @@ export function HpBar({
             }}
           ></div>
           <div
-            className="current-hp"
+            className="current-resource"
             style={{
               width: `${currentHpPercent}%`,
             }}
           ></div>
         </ViewTransition>
       </div>
-      <div className="hp-percent">{currentHpPercent}%</div>
-      <div className="exact-hp">
+      <div className="resource-percent">{currentHpPercent}%</div>
+      <div className="exact-resource">
         {currentHp.toLocaleString()} / {maxHp.toLocaleString()}
       </div>
     </div>,

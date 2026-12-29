@@ -5,6 +5,7 @@ import { GodsightPartyMemberData } from '../../godsight/battletypes/partyformati
 import { GameLanguage } from '../../godsight/settings/godsightsettings';
 import { useGodsightSettings } from '../../godsight/settings/usegodsightsettings';
 import { HpBar } from './hpbar';
+import { MeterBar } from './meterbar';
 
 export default function Avatar({
   characterData,
@@ -88,12 +89,19 @@ export default function Avatar({
           )}
         </>
       )}
-      <HpBar
-        actor={Actor.PLAYER}
-        currentHp={characterData['hp']}
-        maxHp={characterData['hpMax']}
-        animateHpChange={!disableHpBarAnimation}
-      />
+      <div className="resource-bar-container">
+        <HpBar
+          actor={Actor.PLAYER}
+          currentHp={characterData['hp']}
+          maxHp={characterData['hpMax']}
+          animateHpChange={!disableHpBarAnimation}
+        />
+        <MeterBar
+          currentMeter={characterData['meter']}
+          maxMeter={characterData['meterMax']}
+          animateResourceChange={!disableHpBarAnimation}
+        />
+      </div>
     </div>
   );
 }
