@@ -1342,6 +1342,41 @@ body,
   }
 }
 
+.boss-stat-wrapper {
+  position: relative;
+  top: 22px;
+
+  .charge-diamond-wrapper {
+    position: relative;
+    height: 8px;
+    top: -20px;
+    left: 5px;
+    display: flex;
+    flex-direction: row;
+    column-gap: 5px;
+
+    .charge-diamond {
+      width: 7px;
+      height: 7px;
+      transform: rotate(-45deg);
+      border: 1px solid #c7554a;
+
+      &.empty {
+        background-color: #2b0904;
+      }
+
+      &.filled {
+        background: radial-gradient(circle, #f7b9ab, #862d29);
+
+        &.yellow {
+          border: 1px solid #ebb10b;
+          background: radial-gradient(circle, #fffb4d, #9b641c);
+        }
+      }
+    }
+  }
+}
+
 ::view-transition-group(.resource-decrease) {
   animation-duration: 0.5s;
 }

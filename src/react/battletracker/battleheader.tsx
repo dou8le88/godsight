@@ -8,6 +8,7 @@ import {
 import { GodsightBossData } from '../../godsight/battletypes/bossdata';
 import { StatsUpdateHelper } from '../../godsight/battletypes/stats';
 import { useGodsightSettings } from '../../godsight/settings/usegodsightsettings';
+import { ChargeDiamonds } from './chargediamonds';
 import { HpBar } from './hpbar';
 
 export function BattleHeader({
@@ -85,13 +86,22 @@ export function BattleHeader({
       </div>
       {(snapshotOverride?.['bosses'] || battleData['boss']).map(
         (boss: BossSnapshot | GodsightBossData, idx) => (
-          <HpBar
+          <div
+            className="boss-stat-wrapper"
             key={idx}
-            currentHp={boss['hpCurrent']}
-            maxHp={boss['hpMax']}
-            actor={Actor.BOSS}
-            animateHpChange={snapshotOverride === undefined}
-          />
+          >
+            <HpBar
+              currentHp={boss['hpCurrent']}
+              maxHp={boss['hpMax']}
+              actor={Actor.BOSS}
+              animateHpChange={snapshotOverride === undefined}
+            />
+            <ChargeDiamonds
+              currentDiamonds={boss['currentDiamonds']}
+              maxDiamonds={boss['maxDiamonds']}
+              omen={omen}
+            />
+          </div>
         ),
       )}
       {settings['displayDPM'] ? (
