@@ -27,6 +27,7 @@ export enum ActionType {
   DEATH = 'death',
   DAMAGE_DEALT = 'damage_dealt',
   DAMAGE_DEALT_MULTIHIT = 'damage_dealt_multihit',
+  FATED_CHAIN_GAUGE = 'fated_chain_gauge_change',
   FORM_CHANGE = 'form_change',
   HEAL = 'heal',
   READIED_OMEN = 'readied_omen',

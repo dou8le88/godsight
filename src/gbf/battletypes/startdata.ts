@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { MultiLanguageStringSchema } from './scenariodata/multilanguagestring';
 import { ScenarioList } from './scenariolist';
 import { FallbackCapableDownloadScenarioData } from './downloadscenariodata';
+import { ModeType } from './scenariodata/mechanics/modetype';
 
 export const StartSummonData = z.object({
   'id': z.coerce.string(),
@@ -117,6 +118,9 @@ export const BossData = z.object({
   'name': MultiLanguageStringSchema,
   'Lv': z.coerce.number(),
   'attribute': z.string(),
+  'modechange': z.enum(ModeType),
+  'modegauge': z.number(),
+  'modeflag': z.coerce.boolean(),
 });
 
 export type BossData = z.infer<typeof BossData>;
@@ -170,6 +174,11 @@ export const StartData = GranblueBattleData.extend({
   'supporter': z.nullable(StartSummonData),
   'status': z.optional(BattleStatus),
   'chain_burst_gauge': z.optional(z.coerce.number()),
+  'fatal_chain': z
+    .object({
+      'limit': z.coerce.number(),
+    })
+    .optional(),
   'special_skill_indicate': z.array(Omen).optional(),
 
   /** Tower of Babyl extra parties */

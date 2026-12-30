@@ -10,6 +10,7 @@ import Avatar from './avatar';
 import { BattleHeader } from './battleheader';
 import Turn from './turn';
 import { GodsightBattleSnapshot } from '../../godsight/battletypes/battlesnapshot';
+import { FatedChainBar } from './fatedchainbar';
 
 function ScrollAwareBattleHeader({
   battleData,
@@ -153,6 +154,8 @@ function ScrollAwareBattleHeader({
     restoreScrollPosition();
   }, [battleData]);
 
+  const fatedChainData = displayedSnapshot || battleData;
+
   return (
     <>
       <BattleHeader
@@ -194,6 +197,14 @@ function ScrollAwareBattleHeader({
           }
         })}
       </div>
+      {fatedChainData['maxFatedChainGauge'] > 0 ? (
+        <FatedChainBar
+          currentMeter={fatedChainData['fatedChainGauge']}
+          maxMeter={fatedChainData['maxFatedChainGauge']}
+        />
+      ) : (
+        <></>
+      )}
     </>
   );
 }

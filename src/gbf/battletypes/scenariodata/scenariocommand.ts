@@ -156,6 +156,8 @@ export enum ScenarioCommand {
    */
   ONESHOT_KILL_MESSAGE = 'one_shot_kill_message',
 
+  MODE_BAR_CHANGED = 'modechange',
+
   /**
    * Sometimes contains useful information about certain actions, such as attacking under the effects of Confusion.
    * Not directly processed but instead used by other actions.
@@ -186,11 +188,6 @@ export enum ScenarioCommand {
    * However, we do not currently track character HP and shields.
    */
   _CONDITION = 'condition',
-  /**
-   * Mode bar changed.
-   * Ignored command, do not use, exists for completeness in the parser.
-   */
-  _MODE_CHANGE = 'modechange',
   /**
    * Ignored command, do not use, exists for completeness in the parser.
    */

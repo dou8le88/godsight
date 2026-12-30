@@ -1,5 +1,6 @@
 import { Actor } from '../../gbf/battletypes/scenariodata/mechanics/actor';
 import { OmenType } from '../../gbf/battletypes/scenariodata/mechanics/omentype';
+import { ModeType } from '../../gbf/battletypes/scenariodata/mechanics/modetype';
 import { GodsightBattleData } from '../../godsight/battletypes/battledata';
 import {
   BossSnapshot,
@@ -10,6 +11,7 @@ import { StatsUpdateHelper } from '../../godsight/battletypes/stats';
 import { useGodsightSettings } from '../../godsight/settings/usegodsightsettings';
 import { ChargeDiamonds } from './chargediamonds';
 import { HpBar } from './hpbar';
+import { ModeBar } from './modebar';
 
 export function BattleHeader({
   battleData,
@@ -66,6 +68,8 @@ export function BattleHeader({
 
   const omen = snapshotOverride ? snapshotOverride['omen'] : battleData['omen'];
 
+  const allBosses = snapshotOverride?.['bosses'] || battleData['boss'];
+
   return (
     <div className="battle-metadata">
       <div className="boss-name">
@@ -84,26 +88,33 @@ export function BattleHeader({
           <></>
         )}
       </div>
-      {(snapshotOverride?.['bosses'] || battleData['boss']).map(
-        (boss: BossSnapshot | GodsightBossData, idx) => (
-          <div
-            className="boss-stat-wrapper"
-            key={idx}
-          >
-            <HpBar
-              currentHp={boss['hpCurrent']}
-              maxHp={boss['hpMax']}
-              actor={Actor.BOSS}
-              animateHpChange={snapshotOverride === undefined}
+      {allBosses.map((boss: BossSnapshot | GodsightBossData, idx) => (
+        <div
+          className="boss-stat-wrapper"
+          key={idx}
+        >
+          <HpBar
+            currentHp={boss['hpCurrent']}
+            maxHp={boss['hpMax']}
+            actor={Actor.BOSS}
+            animateHpChange={snapshotOverride === undefined}
+          />
+          <ChargeDiamonds
+            currentDiamonds={boss['currentDiamonds']}
+            maxDiamonds={boss['maxDiamonds']}
+            omen={omen}
+            inBreak={allBosses.some((boss) => boss['mode'] === ModeType.BREAK)}
+          />
+          {boss['displayModeBar'] ? (
+            <ModeBar
+              mode={boss['mode']}
+              modeBar={boss['modeBar']}
             />
-            <ChargeDiamonds
-              currentDiamonds={boss['currentDiamonds']}
-              maxDiamonds={boss['maxDiamonds']}
-              omen={omen}
-            />
-          </div>
-        ),
-      )}
+          ) : (
+            <></>
+          )}
+        </div>
+      ))}
       {settings['displayDPM'] ? (
         <div className="dpm-calculation">
           {Math.round(totalDamage / dpmDivisor).toLocaleString()} DPM

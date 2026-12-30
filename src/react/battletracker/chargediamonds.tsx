@@ -6,10 +6,12 @@ export function ChargeDiamonds({
   currentDiamonds,
   maxDiamonds,
   omen,
+  inBreak,
 }: {
   currentDiamonds: number;
   maxDiamonds: number;
   omen: GodsightOmen | undefined;
+  inBreak: boolean;
 }) {
   let diamonds: string[] = [];
   if (maxDiamonds < UNREASONABLE_MAX_CHARGE_DIAMONDS) {
@@ -23,8 +25,11 @@ export function ChargeDiamonds({
   let extraClasses = '';
   if (omen) {
     if (!omen['readiedByMaxDiamonds']) {
-      extraClasses = 'yellow';
+      extraClasses += ' yellow';
     }
+  }
+  if (inBreak) {
+    extraClasses += ' break';
   }
 
   return (

@@ -23,6 +23,7 @@ export interface GodsightBattleData {
   'skippedActionsDueToParseErrors': boolean;
   'honors': number;
   'fatedChainGauge': number;
+  'maxFatedChainGauge': number;
   'battleProgressStatus': BattleProgressStatus;
   'isBabyl': boolean;
   'currentBabylParty'?: number;

@@ -15,6 +15,9 @@ export class BattleDataHelper {
           'currentDiamonds': bossData['currentDiamonds'],
           'maxDiamonds': bossData['maxDiamonds'],
           'element': bossData['element'],
+          'mode': bossData['mode'],
+          'modeBar': bossData['modeBar'],
+          'displayModeBar': bossData['displayModeBar'],
         };
       }),
       'characters': [
@@ -62,6 +65,8 @@ export class BattleDataHelper {
               : undefined,
           }
         : undefined,
+      'fatedChainGauge': battleData['fatedChainGauge'],
+      'maxFatedChainGauge': battleData['maxFatedChainGauge'],
     };
 
     return snapshot;

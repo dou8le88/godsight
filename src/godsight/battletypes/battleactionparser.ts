@@ -25,6 +25,7 @@ import { SummonAction } from './summonaction';
 import { TurnChangeAction } from './turnchangeaction';
 import { WindowEffectAction } from './windoweffectaction';
 import { ReadiedOmenAction } from './readiedomenaction';
+import { FatedChainGaugeAction } from './fatedchaingaugeaction';
 
 export class BattleActionParser {
   static fromJSON(json: Record<string, unknown>): BattleAction | undefined {
@@ -105,6 +106,9 @@ export class BattleActionParser {
 
         case ActionType.READIED_OMEN:
           return ReadiedOmenAction.fromJSON(json);
+
+        case ActionType.FATED_CHAIN_GAUGE:
+          return FatedChainGaugeAction.fromJSON(json);
 
         default:
           console.error(`Unknown action type ${actionType}!`);

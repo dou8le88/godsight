@@ -1205,6 +1205,34 @@ body,
   }
 }
 
+.fated-chain-bar-wrapper {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  column-gap: 5px;
+  position: relative;
+  top: -25px;
+
+  .fated-chain-label {
+    position: relative;
+    left: -49px;
+    top: 9px;
+    font-size: 11px;
+    font-weight: bold;
+    color: transparent;
+    -webkit-background-clip: text;
+    background-clip: text;
+    transform: skewX(-10deg);
+    background-image: linear-gradient(to bottom, #fef9e1, #fbe176);
+  }
+}
+
+.mode-bar-wrapper {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+}
+
 .resource-bar {
   display: inline-block;
   width: 203px;
@@ -1213,6 +1241,39 @@ body,
   border: 1px solid #170f11;
   z-index: 10;
   margin-top: 5px;
+
+  &.boss.mode {
+    width: 63px;
+    position: relative;
+    top: -36px;
+
+    .dynamic-resource-bar-wrapper {
+      width: 60px;
+
+      .current-resource {
+        background: linear-gradient(to bottom, #ffe24f, #efd44a, #be802d);
+        top: 0;
+      }
+
+      .mode-type {
+        width: 100%;
+        text-align: center;
+        font-size: 11px;
+        font-weight: bold;
+        color: transparent;
+        -webkit-background-clip: text;
+        background-clip: text;
+
+        &.overdrive {
+          background-image: linear-gradient(to bottom, #af5047, #eccdb8);
+        }
+
+        &.break {
+          background-image: linear-gradient(to bottom, #e7b117, #faf9e7);
+        }
+      }
+    }
+  }
 
   &.boss {
     .current-resource {
@@ -1261,6 +1322,43 @@ body,
       .resource-percent {
         color: #fee561;
         top: -24px;
+      }
+
+      &.resource-fated-chain {
+        width: 83px;
+        height: 12px;
+
+        .dynamic-resource-bar-wrapper {
+          width: 80px;
+
+          .current-resource {
+            height: 11px;
+            top: 0;
+          }
+
+          .excess-resource {
+            position: relative;
+            top: -11px;
+            height: 11px;
+            background: linear-gradient(to bottom, #ff9494, #ff5f5f, #a80e0e);
+            z-index: 15;
+            border-top: 1px solid #170f11;
+            border-bottom: 1px solid #170f11;
+            border-left: 1px solid #170f11;
+          }
+        }
+
+        .resource-percent {
+          text-align: right;
+          margin-right: 5px;
+          font-weight: bold;
+          color: #f2eee2;
+          text-shadow:
+            1px 1px 2px #935015,
+            -1px -1px 2px #935015,
+            -1px 1px 2px #935015,
+            1px -1px 2px #935015;
+        }
       }
     }
 
@@ -1345,6 +1443,7 @@ body,
 .boss-stat-wrapper {
   position: relative;
   top: 22px;
+  height: 60px;
 
   .charge-diamond-wrapper {
     position: relative;
@@ -1360,6 +1459,18 @@ body,
       height: 7px;
       transform: rotate(-45deg);
       border: 1px solid #c7554a;
+
+      &.break {
+        border: 1px solid #274473;
+
+        &.empty {
+          background-color: #191010;
+        }
+
+        &.filled {
+          background: radial-gradient(circle, #5fbffa, #255791);
+        }
+      }
 
       &.empty {
         background-color: #2b0904;

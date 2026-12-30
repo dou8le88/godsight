@@ -33,6 +33,7 @@ import { SummonScenarioData } from './scenariodata/summonscenariodata';
 import { TurnChangeScenarioData } from './scenariodata/turnchangescenariodata';
 import { WindowEffectScenarioData } from './scenariodata/windoweffectscenariodata';
 import { WonBattleScenarioData } from './scenariodata/wonbattlescenariodata';
+import { ModeBarChangedScenarioData } from './scenariodata/modebarchangedscenariodata';
 
 const _BackgroundChangeScenarioData = z.object({
   'cmd': z.literal(ScenarioCommand._BACKGROUND_CHANGE),
@@ -68,10 +69,6 @@ const _LineMessageScenarioData = z.object({
 
 const _LoseScenarioData = z.object({
   'cmd': z.literal(ScenarioCommand._LOSE),
-});
-
-const _ModeChangeScenarioData = z.object({
-  'cmd': z.literal(ScenarioCommand._MODE_CHANGE),
 });
 
 const _MotionScenarioData = z.object({
@@ -140,6 +137,7 @@ const DownloadScenarioData = z.discriminatedUnion('cmd', [
   HonorsGainedScenarioData,
   ImageChangeScenarioData,
   MessageScenarioData,
+  ModeBarChangedScenarioData,
   OmenCancelScenarioData,
   PartyChangeScenarioData,
   PotionsChangedScenarioData,
@@ -173,7 +171,6 @@ const DownloadScenarioData = z.discriminatedUnion('cmd', [
   _InformationScenarioData,
   _LineMessageScenarioData,
   _LoseScenarioData,
-  _ModeChangeScenarioData,
   _MotionLinkScenarioData,
   _MotionScenarioData,
   _NormalAttackStartScenarioData,

@@ -124,6 +124,8 @@ import { JPLanguageTest } from './util/jplanguagetest';
 import { z } from 'zod';
 import { BattleDataHelper } from './godsight/battletypes/battledatahelper';
 import { GodsightOmen } from './godsight/battletypes/omen';
+import { ModeBarChangedScenarioData } from './gbf/battletypes/scenariodata/modebarchangedscenariodata';
+import { FatedChainGaugeAction } from './godsight/battletypes/fatedchaingaugeaction';
 
 export class BattleScenarioParser {
   constructor(private settings: GodsightSettings) {}
@@ -1171,8 +1173,13 @@ export class BattleScenarioParser {
               fatedChainGaugeScenarioParseResult.data;
             godsightBattleData['fatedChainGauge'] =
               fatedChainGaugeScenario['value'];
-          }
 
+            const fatedChainGaugeAction = new FatedChainGaugeAction(
+              !isBossAttackPhase,
+              BattleDataHelper.getCurrentBattleState(godsightBattleData),
+            );
+            actions.push(fatedChainGaugeAction);
+          }
           break;
         }
 
@@ -2155,6 +2162,32 @@ export class BattleScenarioParser {
           break;
         }
 
+        case ScenarioCommand.MODE_BAR_CHANGED: {
+          const modeBarChangedParseResult =
+            ModeBarChangedScenarioData.safeParse(scenario);
+          if (!modeBarChangedParseResult.success) {
+            console.error(
+              'Error parsing ModeBarChangedScenario\n',
+              z.prettifyError(modeBarChangedParseResult.error),
+            );
+          } else {
+            const modeBarChangedScenario = modeBarChangedParseResult.data;
+
+            const boss =
+              godsightBattleData['boss'][modeBarChangedScenario['pos']];
+
+            if (boss) {
+              boss['mode'] = modeBarChangedScenario['mode'];
+              boss['modeBar'] = modeBarChangedScenario['gauge'];
+            } else {
+              console.warn(
+                `ModeBarChangedScenario for nonexistent boss at pos ${modeBarChangedScenario['pos']}`,
+              );
+            }
+          }
+          break;
+        }
+
         // All of these commands are recognized but ignored.
         case ScenarioCommand._BACKGROUND_CHANGE:
         case ScenarioCommand._BGM:
@@ -2163,7 +2196,6 @@ export class BattleScenarioParser {
         case ScenarioCommand._GROUP_GAUGE:
         case ScenarioCommand._INFORMATION:
         case ScenarioCommand._LINE_MESSAGE:
-        case ScenarioCommand._MODE_CHANGE:
         case ScenarioCommand._MOTION:
         case ScenarioCommand._MOTION_LINK:
         case ScenarioCommand._ONESHOT_KILL:
@@ -2558,6 +2590,9 @@ export class BattleScenarioParser {
         party['partyMemberCount'],
       ),
       'fatedChainGauge': startData['chain_burst_gauge'] || 0,
+      'maxFatedChainGauge': startData['fatal_chain']
+        ? startData['fatal_chain']['limit']
+        : 0,
       'battleProgressStatus': BattleProgressStatus.ACTIVE,
       'omen': this.getOmen(startData, bosses),
       'isBabyl': !!startData['tower_party'],
@@ -2611,6 +2646,9 @@ export class BattleScenarioParser {
             'element': bossData['element'],
             'currentDiamonds': bossData['currentDiamonds'],
             'maxDiamonds': bossData['maxDiamonds'],
+            'mode': bossData['mode'],
+            'modeBar': bossData['modeBar'],
+            'displayModeBar': bossData['displayModeBar'],
           };
         }),
         'characters': [
@@ -2649,6 +2687,10 @@ export class BattleScenarioParser {
             };
           }),
         ],
+        'fatedChainGauge': startData['chain_burst_gauge'] || 0,
+        'maxFatedChainGauge': startData['fatal_chain']
+          ? startData['fatal_chain']['limit']
+          : 0,
       },
     };
 
@@ -2868,6 +2910,9 @@ export class BattleScenarioParser {
       'maxDiamonds': isNaN(maxDiamonds) ? 0 : maxDiamonds - 1,
       // For some reason empty diamonds is set to max in data, and it counts down to 1 as diamonds fill.
       'currentDiamonds': isNaN(maxDiamonds) ? 0 : maxDiamonds - currentDiamonds,
+      'mode': b['modechange'],
+      'modeBar': b['modegauge'],
+      'displayModeBar': b['modeflag'],
     };
 
     return godsightBossData;
@@ -2888,6 +2933,9 @@ export class BattleScenarioParser {
       'maxDiamonds': isNaN(maxDiamonds) ? 0 : maxDiamonds - 1,
       // For some reason empty diamonds is set to max in data, and it counts down to 1 as diamonds fill.
       'currentDiamonds': isNaN(maxDiamonds) ? 0 : maxDiamonds - currentDiamonds,
+      'mode': existingData['mode'],
+      'modeBar': existingData['modeBar'],
+      'displayModeBar': existingData['displayModeBar'],
     };
 
     return godsightBossData;
@@ -2907,6 +2955,9 @@ export class BattleScenarioParser {
       'hpMax': existingData['hpMax'],
       'maxDiamonds': existingData['maxDiamonds'],
       'currentDiamonds': existingData['currentDiamonds'],
+      'mode': existingData['mode'],
+      'modeBar': existingData['modeBar'],
+      'displayModeBar': existingData['displayModeBar'],
     };
 
     return godsightBossData;

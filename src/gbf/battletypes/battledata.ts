@@ -48,6 +48,7 @@ export const BattleStatus = z.object({
     }),
   ),
   'special_skill_indicate': z.array(Omen).optional(),
+  'chain_burst_gauge': z.coerce.number().optional(),
 });
 
 export type BattleStatus = z.infer<typeof BattleStatus>;
