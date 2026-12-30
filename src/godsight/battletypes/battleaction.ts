@@ -10,6 +10,7 @@ export abstract class BattleAction {
   abstract subactions: BattleAction[];
   abstract beforeBossTurn: boolean;
   battleState: GodsightBattleSnapshot | undefined = undefined;
+  isEmptyAction = false;
 
   abstract getStats(): StatsUpdate;
 
@@ -21,6 +22,13 @@ export abstract class BattleAction {
         .map((subaction) => subaction.getBattleStateSnapshot())
         .filter(identity)
         .reverse()[0] || this.battleState
+    );
+  }
+
+  isNonEmptyAction(): boolean {
+    return (
+      !this.isEmptyAction ||
+      this.subactions.some((subaction) => !subaction.isEmptyAction)
     );
   }
 

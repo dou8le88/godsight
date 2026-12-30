@@ -1101,6 +1101,10 @@ body,
         flex-direction: column-reverse;
         margin-right: 10px;
 
+        .empty-action {
+          display: none;
+        }
+
         .action-container {
           margin: 5px;
           border: 1px solid #c2c2c2;

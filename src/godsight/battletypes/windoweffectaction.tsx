@@ -4,6 +4,7 @@ import { BattleAction } from './battleaction';
 import { StatsUpdate, StatsUpdateHelper } from './stats';
 import { assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
+import { GodsightBattleSnapshot } from './battlesnapshot';
 
 export class WindowEffectAction extends BattleAction {
   public actionType: ActionType = ActionType.WINDOW_EFFECT;
@@ -36,10 +37,14 @@ export class WindowEffectAction extends BattleAction {
   ): WindowEffectAction | undefined {
     const actionType = json['actionType'];
     if (actionType == ActionType.WINDOW_EFFECT) {
-      return new WindowEffectAction(
+      const action = new WindowEffectAction(
         assertNotNullOrUndefined(json['name'] as string),
         assertNotNullOrUndefined(json['beforeBossTurn'] as boolean),
       );
+      if (json['battleState']) {
+        action.battleState = json['battleState'] as GodsightBattleSnapshot;
+      }
+      return action;
     } else {
       console.error(`WindowEffectAction.fromJSON called on ${json}`);
       return undefined;

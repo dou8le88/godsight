@@ -7,6 +7,7 @@ import {
   assertNotUndefined,
 } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
+import { GodsightBattleSnapshot } from './battlesnapshot';
 
 export class StandbyAction extends BattleAction {
   public actionType: ActionType = ActionType.STANDBY;
@@ -46,12 +47,16 @@ export class StandbyAction extends BattleAction {
   ): StandbyAction | undefined {
     const actionType = json['actionType'];
     if (actionType == ActionType.STANDBY) {
-      return new StandbyAction(
+      const action = new StandbyAction(
         assertNotNullOrUndefined(json['actorName'] as string),
         assertNotNullOrUndefined(json['standby'] as boolean),
         assertNotNullOrUndefined(json['beforeBossTurn'] as boolean),
         assertNotUndefined(json['battleMessage'] as string | null),
       );
+      if (json['battleState']) {
+        action.battleState = json['battleState'] as GodsightBattleSnapshot;
+      }
+      return action;
     } else {
       console.error(`StandbyAction.fromJSON called on ${json}`);
       return undefined;

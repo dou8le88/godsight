@@ -8,6 +8,7 @@ import { assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
 import { Actor } from '../../gbf/battletypes/scenariodata/mechanics/actor';
 import { ConditionChangeAction } from './conditionchangeaction';
+import { GodsightBattleSnapshot } from './battlesnapshot';
 
 // #futureproof
 const attackCountWording: Record<number, string> = {
@@ -123,7 +124,7 @@ export class NormalAttackGroupAction extends BattleAction {
   ): NormalAttackGroupAction | undefined {
     const actionType = json['actionType'];
     if (actionType == ActionType.NORMAL_ATTACK_GROUP) {
-      return new NormalAttackGroupAction(
+      const action = new NormalAttackGroupAction(
         assertNotNullOrUndefined(json['attackerName'] as string),
         assertNotNullOrUndefined(json['isCounter'] as boolean),
         assertNotNullOrUndefined(json['partySize'] as number),
@@ -132,6 +133,10 @@ export class NormalAttackGroupAction extends BattleAction {
           return BattleActionParser.fromJSON(action);
         }) as BattleAction[],
       );
+      if (json['battleState']) {
+        action.battleState = json['battleState'] as GodsightBattleSnapshot;
+      }
+      return action;
     } else {
       console.error(`NormalAttackAction.fromJSON called on ${json}`);
       return undefined;

@@ -2,7 +2,7 @@ import { JSX } from 'react/jsx-runtime';
 import { ActionType } from './actiontype';
 import { BattleAction } from './battleaction';
 import { StatsUpdate, StatsUpdateHelper } from './stats';
-import { assertNotNullOrUndefined } from '../../util/assert';
+import { assertNotNull, assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
 import { GodsightBattleSnapshot } from './battlesnapshot';
 
@@ -14,7 +14,7 @@ export class ReplaceCharacterAction extends BattleAction {
     public characterName: string,
     public replacementCharacterName: string,
     public beforeBossTurn: boolean,
-    public battleState: GodsightBattleSnapshot,
+    public battleState: GodsightBattleSnapshot | undefined,
   ) {
     super();
   }
@@ -43,7 +43,9 @@ export class ReplaceCharacterAction extends BattleAction {
         assertNotNullOrUndefined(json['characterName'] as string),
         assertNotNullOrUndefined(json['replacementCharacterName'] as string),
         assertNotNullOrUndefined(json['beforeBossTurn'] as boolean),
-        assertNotNullOrUndefined(json['battleState'] as GodsightBattleSnapshot),
+        assertNotNull(
+          json['battleState'] as GodsightBattleSnapshot | undefined,
+        ),
       );
     } else {
       console.error(`ReplaceCharacterAction.fromJSON called on ${json}`);

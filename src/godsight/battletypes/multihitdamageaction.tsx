@@ -5,7 +5,7 @@ import { DamageInstance } from './damageinstance';
 import { StatsUpdate, StatsUpdateHelper } from './stats';
 import { JSX } from 'react/jsx-runtime';
 import { BattleActionHelper } from './battleactionhelper';
-import { assertNotNullOrUndefined } from '../../util/assert';
+import { assertNotNull, assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
 import { GodsightBattleSnapshot } from './battlesnapshot';
 
@@ -18,7 +18,7 @@ export class MultihitDamageAction extends BattleAction {
     public partySize: number,
     public beforeBossTurn: boolean,
     public hits: DamageInstance[],
-    public battleState: GodsightBattleSnapshot,
+    public battleState: GodsightBattleSnapshot | undefined,
   ) {
     super();
   }
@@ -95,7 +95,9 @@ export class MultihitDamageAction extends BattleAction {
         assertNotNullOrUndefined(json['partySize'] as number),
         assertNotNullOrUndefined(json['beforeBossTurn'] as boolean),
         assertNotNullOrUndefined(json['hits'] as DamageInstance[]),
-        assertNotNullOrUndefined(json['battleState'] as GodsightBattleSnapshot),
+        assertNotNull(
+          json['battleState'] as GodsightBattleSnapshot | undefined,
+        ),
       );
     } else {
       console.error(`MultihitDamageAction.fromJSON called on ${json}`);

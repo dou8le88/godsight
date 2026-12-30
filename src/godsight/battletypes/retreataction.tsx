@@ -4,6 +4,7 @@ import { BattleAction } from './battleaction';
 import { StatsUpdate, StatsUpdateHelper } from './stats';
 import { GodsightSettings } from '../settings/godsightsettings';
 import { assertNotNullOrUndefined } from '../../util/assert';
+import { GodsightBattleSnapshot } from './battlesnapshot';
 
 export class RetreatAction extends BattleAction {
   public actionType: ActionType = ActionType.RETREAT;
@@ -33,9 +34,13 @@ export class RetreatAction extends BattleAction {
   ): RetreatAction | undefined {
     const actionType = json['actionType'];
     if (actionType == ActionType.RETREAT) {
-      return new RetreatAction(
+      const action = new RetreatAction(
         assertNotNullOrUndefined(json['beforeBossTurn'] as boolean),
       );
+      if (json['battleState']) {
+        action.battleState = json['battleState'] as GodsightBattleSnapshot;
+      }
+      return action;
     } else {
       console.error(`RetreatAction.fromJSON called on ${json}`);
       return undefined;

@@ -4,6 +4,7 @@ import { BattleAction } from './battleaction';
 import { StatsUpdate, StatsUpdateHelper } from './stats';
 import { assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
+import { GodsightBattleSnapshot } from './battlesnapshot';
 
 export class TurnChangeAction extends BattleAction {
   public actionType: ActionType = ActionType.TURN_CHANGE;
@@ -37,11 +38,15 @@ export class TurnChangeAction extends BattleAction {
   ): TurnChangeAction | undefined {
     const actionType = json['actionType'];
     if (actionType == ActionType.TURN_CHANGE) {
-      return new TurnChangeAction(
+      const action = new TurnChangeAction(
         assertNotNullOrUndefined(json['currentTurn'] as number),
         assertNotNullOrUndefined(json['newTurn'] as number),
         assertNotNullOrUndefined(json['beforeBossTurn'] as boolean),
       );
+      if (json['battleState']) {
+        action.battleState = json['battleState'] as GodsightBattleSnapshot;
+      }
+      return action;
     } else {
       console.error(`TurnChangeAction.fromJSON called on ${json}`);
       return undefined;

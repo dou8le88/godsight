@@ -3,7 +3,7 @@ import { GodsightSettings } from '../settings/godsightsettings';
 import { ActionType } from './actiontype';
 import { BattleAction } from './battleaction';
 import { StatsUpdate, StatsUpdateHelper } from './stats';
-import { assertNotNullOrUndefined } from '../../util/assert';
+import { assertNotNull, assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightBattleSnapshot } from './battlesnapshot';
 
 export class ReadiedOmenAction extends BattleAction {
@@ -15,7 +15,7 @@ export class ReadiedOmenAction extends BattleAction {
     public sourceName: string,
     public name: string,
     public description: string,
-    public battleState: GodsightBattleSnapshot,
+    public battleState: GodsightBattleSnapshot | undefined,
   ) {
     super();
   }
@@ -47,7 +47,9 @@ export class ReadiedOmenAction extends BattleAction {
         assertNotNullOrUndefined(json['sourceName'] as string),
         assertNotNullOrUndefined(json['name'] as string),
         assertNotNullOrUndefined(json['description'] as string),
-        assertNotNullOrUndefined(json['battleState'] as GodsightBattleSnapshot),
+        assertNotNull(
+          json['battleState'] as GodsightBattleSnapshot | undefined,
+        ),
       );
     } else {
       console.error(`ReadiedOmenAction.fromJSON called on ${json}`);

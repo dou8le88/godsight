@@ -3,6 +3,7 @@ import { GodsightSettings } from '../settings/godsightsettings';
 import { ActionType } from './actiontype';
 import { BattleAction } from './battleaction';
 import { StatsUpdate, StatsUpdateHelper } from './stats';
+import { GodsightBattleSnapshot } from './battlesnapshot';
 
 export class DBStarCharacterRescueAction extends BattleAction {
   actionType: ActionType = ActionType.STAR_CHARACTER_RESCUE;
@@ -33,7 +34,11 @@ export class DBStarCharacterRescueAction extends BattleAction {
   ): DBStarCharacterRescueAction | undefined {
     const actionType = json['actionType'];
     if (actionType == ActionType.STAR_CHARACTER_RESCUE) {
-      return new DBStarCharacterRescueAction();
+      const action = new DBStarCharacterRescueAction();
+      if (json['battleState']) {
+        action.battleState = json['battleState'] as GodsightBattleSnapshot;
+      }
+      return action;
     } else {
       console.error(`DBStarCharacterRescueAction.fromJSON called on ${json}`);
       return undefined;

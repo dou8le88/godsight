@@ -8,6 +8,7 @@ import { StatsUpdate, StatsUpdateHelper } from './stats';
 import { assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
 import { DamageAction } from './damageaction';
+import { GodsightBattleSnapshot } from './battlesnapshot';
 
 export class AbilityAction extends BattleAction {
   public actionType: ActionType = ActionType.ACTIVATED_ABILITY;
@@ -180,6 +181,9 @@ export class AbilityAction extends BattleAction {
       );
       if (json['overrideMessage']) {
         action.overrideMessage = json['overrideMessage'] as string;
+      }
+      if (json['battleState']) {
+        action.battleState = json['battleState'] as GodsightBattleSnapshot;
       }
       return action;
     } else {

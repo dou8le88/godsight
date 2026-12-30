@@ -1627,6 +1627,14 @@ export class BattleScenarioParser {
                 `Chainburst command's second followup was ${chainBurstDamageScenario['cmd']}`,
               );
             }
+            const subactions = this._parseScenarioData(
+              scenarioData.slice(i + 1),
+              gbfBattleData,
+              godsightBattleData,
+              isBossAttackPhase,
+              /* isRecursive */ true,
+              /* stopOnMainAction */ true,
+            );
             const chainBurstAction = new ChainBurstAction(
               chainBurstScenario['chain_num'],
               chainBurstName,
@@ -1634,8 +1642,10 @@ export class BattleScenarioParser {
               !isBossAttackPhase,
               chainBurstDamageInstances,
               BattleDataHelper.getCurrentBattleState(godsightBattleData),
+              subactions.actions,
             );
             actions.push(chainBurstAction);
+            i += subactions.lastIndex;
           }
           break;
         }
@@ -2294,6 +2304,10 @@ export class BattleScenarioParser {
       change = newValue - initialValue;
     } else {
       const boss = battleData['boss'][position];
+      const newMax = meterChangeScenario['max'] - 1;
+      if (newMax !== boss['maxDiamonds']) {
+        boss['maxDiamonds'] = newMax;
+      }
       if (boss['maxDiamonds'] > UNREASONABLE_MAX_CHARGE_DIAMONDS) {
         ignore = true;
       } else {
@@ -2866,6 +2880,41 @@ export class BattleScenarioParser {
       (prev, cur) => StatsUpdateHelper.concatUpdates(prev, cur),
       baseStats,
     );
+
+    // Collapse top-level CA/FC meter changes into the most recent other action,
+    // so that we have no top-level actions of those types.
+    let mostRecentNonCAMeterAction: BattleAction | undefined;
+    for (const action of battleActions) {
+      if (
+        action instanceof CAMeterChangedAction ||
+        action instanceof FatedChainGaugeAction
+      ) {
+        if (mostRecentNonCAMeterAction) {
+          mostRecentNonCAMeterAction.subactions.push(action);
+        }
+      } else {
+        mostRecentNonCAMeterAction = action;
+      }
+    }
+
+    battleActions = battleActions.filter(
+      (action) =>
+        !(action instanceof CAMeterChangedAction) &&
+        !(action instanceof FatedChainGaugeAction),
+    );
+
+    // Reduce redundant snapshots by elevating them to the root action.
+    battleActions.forEach((action) => {
+      const lastSnapshot = action.subactions
+        .findLast((subaction) => subaction.getBattleStateSnapshot())
+        ?.getBattleStateSnapshot();
+      if (lastSnapshot) {
+        action.battleState = lastSnapshot;
+        action.subactions.forEach((subaction) => {
+          subaction.battleState = undefined;
+        });
+      }
+    });
 
     return {
       'turnStats': totalStats['generalStats'],

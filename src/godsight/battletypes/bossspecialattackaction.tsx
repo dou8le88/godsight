@@ -6,7 +6,7 @@ import { StatsUpdate, StatsUpdateHelper } from './stats';
 import { BattleActionParser } from './battleactionparser';
 import { JSX } from 'react/jsx-runtime';
 import { BattleActionHelper } from './battleactionhelper';
-import { assertNotNullOrUndefined } from '../../util/assert';
+import { assertNotNull, assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
 import { GodsightBattleSnapshot } from './battlesnapshot';
 
@@ -20,7 +20,7 @@ export class BossSpecialAttackAction extends BattleAction {
     public partySize: number,
     public beforeBossTurn: boolean,
     public damageInstances: DamageInstance[],
-    public battleState: GodsightBattleSnapshot,
+    public battleState: GodsightBattleSnapshot | undefined,
     public subactions: BattleAction[],
   ) {
     super();
@@ -89,7 +89,9 @@ export class BossSpecialAttackAction extends BattleAction {
         assertNotNullOrUndefined(json['partySize'] as number),
         assertNotNullOrUndefined(json['beforeBossTurn'] as boolean),
         assertNotNullOrUndefined(json['damageInstances'] as DamageInstance[]),
-        assertNotNullOrUndefined(json['battleState'] as GodsightBattleSnapshot),
+        assertNotNull(
+          json['battleState'] as GodsightBattleSnapshot | undefined,
+        ),
         (json['subactions'] as Record<string, unknown>[]).map((action) => {
           return BattleActionParser.fromJSON(action);
         }) as BattleAction[],

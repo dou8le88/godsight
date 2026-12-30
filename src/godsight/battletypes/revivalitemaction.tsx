@@ -4,7 +4,7 @@ import { BattleAction } from './battleaction';
 import { BattleActionParser } from './battleactionparser';
 import { StatsUpdate, StatsUpdateHelper } from './stats';
 import { GodsightSettings } from '../settings/godsightsettings';
-import { assertNotNullOrUndefined } from '../../util/assert';
+import { assertNotNull, assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightBattleSnapshot } from './battlesnapshot';
 
 export class RevivalItemAction extends BattleAction {
@@ -13,7 +13,7 @@ export class RevivalItemAction extends BattleAction {
   constructor(
     public beforeBossTurn: boolean,
     public isFullElixir: boolean,
-    public battleState: GodsightBattleSnapshot,
+    public battleState: GodsightBattleSnapshot | undefined,
     public subactions: BattleAction[],
   ) {
     super();
@@ -55,7 +55,9 @@ export class RevivalItemAction extends BattleAction {
       return new RevivalItemAction(
         assertNotNullOrUndefined(json['beforeBossTurn'] as boolean),
         assertNotNullOrUndefined(json['isFullElixir'] as boolean),
-        assertNotNullOrUndefined(json['battleState'] as GodsightBattleSnapshot),
+        assertNotNull(
+          json['battleState'] as GodsightBattleSnapshot | undefined,
+        ),
         (json['subactions'] as Record<string, unknown>[]).map((action) => {
           return BattleActionParser.fromJSON(action);
         }) as BattleAction[],

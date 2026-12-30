@@ -17,14 +17,25 @@ export default function Turn({
       <summary className="turn-counter">Turn {turnNumber}</summary>
 
       <div className="turn-action-container">
-        {turnData['turnActions'].map((action, idx) => (
-          <Action
-            key={idx}
-            idx={idx}
-            action={action}
-            actionId={`${turnNumber}:${idx}`}
-          />
-        ))}
+        {turnData['turnActions'].map((action, idx) => {
+          if (action.isNonEmptyAction()) {
+            return (
+              <Action
+                key={idx}
+                idx={idx}
+                action={action}
+                actionId={`${turnNumber}:${idx}`}
+              />
+            );
+          } else {
+            return (
+              <div
+                key={idx}
+                className="empty-action"
+              ></div>
+            );
+          }
+        })}
       </div>
       <StatsShower
         stats={turnData['turnStats']}

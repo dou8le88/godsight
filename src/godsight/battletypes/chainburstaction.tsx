@@ -4,13 +4,12 @@ import { BattleAction } from './battleaction';
 import { DamageInstance } from './damageinstance';
 import { StatsUpdate, StatsUpdateHelper } from './stats';
 import { BattleActionHelper } from './battleactionhelper';
-import { assertNotNullOrUndefined } from '../../util/assert';
+import { assertNotNull, assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
 import { GodsightBattleSnapshot } from './battlesnapshot';
 
 export class ChainBurstAction extends BattleAction {
   public actionType: ActionType = ActionType.CHAIN_BURST;
-  public subactions: BattleAction[] = [];
 
   constructor(
     public chainCount: number,
@@ -18,7 +17,8 @@ export class ChainBurstAction extends BattleAction {
     public partySize: number,
     public beforeBossTurn: boolean,
     public damageInstances: DamageInstance[],
-    public battleState: GodsightBattleSnapshot,
+    public battleState: GodsightBattleSnapshot | undefined,
+    public subactions: BattleAction[],
   ) {
     super();
   }
@@ -42,6 +42,13 @@ export class ChainBurstAction extends BattleAction {
 
   getStats(): StatsUpdate {
     const update = StatsUpdateHelper.getEmptyStatsUpdate(this.partySize);
+
+    const subactionUpdates = this.subactions
+      .map((action) => action.getStats())
+      .reduce(
+        (prev, cur) => StatsUpdateHelper.concatUpdates(prev, cur),
+        StatsUpdateHelper.getEmptyStatsUpdate(this.partySize),
+      );
 
     this.damageInstances.forEach((instance) => {
       update['generalStats']['otherDamage'][instance['element']] +=
@@ -70,7 +77,7 @@ export class ChainBurstAction extends BattleAction {
       }
     });
 
-    return update;
+    return StatsUpdateHelper.concatUpdates(update, subactionUpdates);
   }
 
   static override fromJSON(
@@ -84,7 +91,10 @@ export class ChainBurstAction extends BattleAction {
         assertNotNullOrUndefined(json['partySize'] as number),
         assertNotNullOrUndefined(json['beforeBossTurn'] as boolean),
         assertNotNullOrUndefined(json['damageInstances'] as DamageInstance[]),
-        assertNotNullOrUndefined(json['battleState'] as GodsightBattleSnapshot),
+        assertNotNull(
+          json['battleState'] as GodsightBattleSnapshot | undefined,
+        ),
+        assertNotNullOrUndefined(json['subactions'] as BattleAction[]),
       );
     } else {
       console.error(`ChainBurstAction.fromJSON called on ${json}`);

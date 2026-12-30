@@ -3,7 +3,7 @@ import { GodsightSettings } from '../settings/godsightsettings';
 import { ActionType } from './actiontype';
 import { BattleAction } from './battleaction';
 import { StatsUpdate, StatsUpdateHelper } from './stats';
-import { assertNotNullOrUndefined } from '../../util/assert';
+import { assertNotNull, assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightBattleSnapshot } from './battlesnapshot';
 
 export class PartyChangeAction extends BattleAction {
@@ -14,7 +14,7 @@ export class PartyChangeAction extends BattleAction {
     public oldPartyId: number,
     public newPartyId: number,
     public beforeBossTurn: boolean,
-    public battleState: GodsightBattleSnapshot,
+    public battleState: GodsightBattleSnapshot | undefined,
   ) {
     super();
   }
@@ -44,7 +44,9 @@ export class PartyChangeAction extends BattleAction {
         assertNotNullOrUndefined(json['oldPartyId'] as number),
         assertNotNullOrUndefined(json['newPartyId'] as number),
         assertNotNullOrUndefined(json['beforeBossTurn'] as boolean),
-        assertNotNullOrUndefined(json['battleState'] as GodsightBattleSnapshot),
+        assertNotNull(
+          json['battleState'] as GodsightBattleSnapshot | undefined,
+        ),
       );
     } else {
       console.error(`PartyChangeAction.fromJSON called on ${json}`);

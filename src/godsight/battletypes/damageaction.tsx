@@ -5,7 +5,7 @@ import { DamageInstance } from './damageinstance';
 import { StatsUpdate, StatsUpdateHelper } from './stats';
 import { JSX } from 'react/jsx-runtime';
 import { BattleActionHelper } from './battleactionhelper';
-import { assertNotNullOrUndefined } from '../../util/assert';
+import { assertNotNull, assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
 import { GodsightBattleSnapshot } from './battlesnapshot';
 
@@ -19,7 +19,7 @@ export class DamageAction extends BattleAction {
     public endOfTurnDamage: boolean,
     public beforeBossTurn: boolean,
     public instances: DamageInstance[],
-    public battleState: GodsightBattleSnapshot,
+    public battleState: GodsightBattleSnapshot | undefined,
   ) {
     super();
   }
@@ -96,7 +96,9 @@ export class DamageAction extends BattleAction {
         assertNotNullOrUndefined(json['endOfTurnDamage'] as boolean),
         assertNotNullOrUndefined(json['beforeBossTurn'] as boolean),
         assertNotNullOrUndefined(json['instances'] as DamageInstance[]),
-        assertNotNullOrUndefined(json['battleState'] as GodsightBattleSnapshot),
+        assertNotNull(
+          json['battleState'] as GodsightBattleSnapshot | undefined,
+        ),
       );
     } else {
       console.error(`DamageAction.fromJSON called on ${json}`);

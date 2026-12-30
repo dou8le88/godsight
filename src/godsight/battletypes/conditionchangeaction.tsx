@@ -7,6 +7,7 @@ import { JSX } from 'react/jsx-runtime';
 import { BattleActionHelper } from './battleactionhelper';
 import { assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
+import { GodsightBattleSnapshot } from './battlesnapshot';
 
 export class ConditionChangeAction extends BattleAction {
   public actionType: ActionType = ActionType.CONDITION_CHANGED;
@@ -116,7 +117,7 @@ export class ConditionChangeAction extends BattleAction {
   ): ConditionChangeAction | undefined {
     const actionType = json['actionType'];
     if (actionType == ActionType.CONDITION_CHANGED) {
-      return new ConditionChangeAction(
+      const action = new ConditionChangeAction(
         assertNotNullOrUndefined(json['target'] as Actor),
         assertNotNullOrUndefined(json['targetName'] as string),
         assertNotNullOrUndefined(json['missCount'] as number),
@@ -125,6 +126,10 @@ export class ConditionChangeAction extends BattleAction {
         assertNotNullOrUndefined(json['debuffs'] as GodsightCondition[]),
         assertNotNullOrUndefined(json['unclassified'] as GodsightCondition[]),
       );
+      if (json['battleState']) {
+        action.battleState = json['battleState'] as GodsightBattleSnapshot;
+      }
+      return action;
     } else {
       console.error(`ConditionChangeAction.fromJSON called on ${json}`);
       return undefined;
