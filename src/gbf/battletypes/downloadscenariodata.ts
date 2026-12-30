@@ -126,7 +126,7 @@ const _EmptyPlaceholderScenarioData = z.object({
   'cmd': z.literal(ScenarioCommand.__EMPTY_SCENARIO_PLACEHOLDER),
 });
 
-export const DownloadScenarioData = z.discriminatedUnion('cmd', [
+const DownloadScenarioData = z.discriminatedUnion('cmd', [
   AbilityScenarioData,
   AttackPhaseTurnScenarioData,
   BacklineStatusScenarioData,
@@ -187,4 +187,22 @@ export const DownloadScenarioData = z.discriminatedUnion('cmd', [
   _VoiceScenarioData,
   _WaitScenarioData,
   _EmptyPlaceholderScenarioData,
+]);
+
+export const FallbackCapableDownloadScenarioData = z.union([
+  DownloadScenarioData,
+  z
+    .array(
+      // Sometimes we can get empty arrays instead of scenario commands.
+      // This will error if the array actually has something in it,
+      // but otherwise transform empty arrays into placeholder scenario commands.
+      z.object({
+        '____impossible_field': z.string(),
+      }),
+    )
+    .transform((_nothing) => {
+      return {
+        'cmd': ScenarioCommand.__EMPTY_SCENARIO_PLACEHOLDER,
+      };
+    }),
 ]);

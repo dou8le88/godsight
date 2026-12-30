@@ -237,25 +237,6 @@ export default function GodsightPanel() {
 
         godsightBattleData['battleStartSnapshot'] =
           existingRaid['battleStartSnapshot'];
-      } else {
-        downloadFileCounter = 0;
-      }
-
-      if (settings['downloadBattleData']) {
-        const testDataParseResult = DownloadStartData.safeParse(data);
-        if (!testDataParseResult.success) {
-          console.error(
-            'Unable to parse StartData for download',
-            z.prettifyError(testDataParseResult.error),
-          );
-        } else {
-          TestBuilder.saveBattleDataForTest(
-            endpoint,
-            downloadFileCounter++,
-            raidId,
-            testDataParseResult.data,
-          );
-        }
       }
 
       if ('updateTurnTo' in godsightBattleData) {
@@ -370,24 +351,6 @@ export default function GodsightPanel() {
       console.info(`Got battle data for ${endpoint}`);
 
       withActiveBattle((battleId, raid) => {
-        if (settings['downloadBattleData']) {
-          const testBattleDataParseResult =
-            DownloadGranblueBattleData.safeParse(data);
-          if (!testBattleDataParseResult.success) {
-            console.error(
-              'Unable to parse battle data for download',
-              z.prettifyError(testBattleDataParseResult.error),
-            );
-          } else {
-            TestBuilder.saveBattleDataForTest(
-              endpoint,
-              downloadFileCounter++,
-              battleId,
-              testBattleDataParseResult.data,
-            );
-          }
-        }
-
         const updatedRaid = produce(raid, (draft) => {
           const currentTurnNumber = draft['currentTurn'];
           let currentTurn = draft['turnData'][currentTurnNumber];
@@ -638,6 +601,26 @@ export default function GodsightPanel() {
                 try {
                   const body = JSON.parse(content);
                   if (body['scenario']) {
+                    if (settings['downloadBattleData']) {
+                      const testBattleDataParseResult =
+                        DownloadGranblueBattleData.safeParse(body);
+                      if (!testBattleDataParseResult.success) {
+                        console.error(
+                          'Unable to parse battle data for download',
+                          z.prettifyError(testBattleDataParseResult.error),
+                        );
+                      } else {
+                        const nextFile = downloadFileCounter++;
+                        withActiveBattle((battleId, _raid) => {
+                          TestBuilder.saveBattleDataForTest(
+                            endpoint,
+                            nextFile,
+                            battleId,
+                            testBattleDataParseResult.data,
+                          );
+                        });
+                      }
+                    }
                     const bodyParseResult = GranblueBattleData.safeParse(body);
                     if (!bodyParseResult.success) {
                       console.error(z.prettifyError(bodyParseResult.error));
@@ -662,6 +645,34 @@ export default function GodsightPanel() {
                 // On battle start or on refreshing a page.
                 try {
                   const body = JSON.parse(content);
+
+                  const existingRaid = godsightStorage['battles'].find(
+                    (b) => b['raidId'] === body['raid_id'],
+                  );
+
+                  if (!existingRaid) {
+                    downloadFileCounter = 0;
+                  }
+
+                  if (settings['downloadBattleData']) {
+                    const testDataParseResult =
+                      DownloadStartData.safeParse(body);
+                    if (!testDataParseResult.success) {
+                      console.error(
+                        'Unable to parse StartData for download',
+                        z.prettifyError(testDataParseResult.error),
+                      );
+                    } else {
+                      const nextFile = downloadFileCounter++;
+                      TestBuilder.saveBattleDataForTest(
+                        endpoint,
+                        nextFile,
+                        testDataParseResult.data['raid_id'],
+                        testDataParseResult.data,
+                      );
+                    }
+                  }
+
                   const bodyParseResult = StartData.safeParse(body);
                   if (!bodyParseResult.success) {
                     console.error(
@@ -734,6 +745,30 @@ export default function GodsightPanel() {
                           console.warn(
                             `Got scenario data from fallback-processed endpoint ${endpoint}`,
                           );
+
+                          if (settings['downloadBattleData']) {
+                            const testBattleDataParseResult =
+                              DownloadGranblueBattleData.safeParse(json);
+                            if (!testBattleDataParseResult.success) {
+                              console.error(
+                                'Unable to parse battle data for download',
+                                z.prettifyError(
+                                  testBattleDataParseResult.error,
+                                ),
+                              );
+                            } else {
+                              const nextFile = downloadFileCounter++;
+                              withActiveBattle((battleId, _raid) => {
+                                TestBuilder.saveBattleDataForTest(
+                                  endpoint ?? 'unknownEndpoint.json',
+                                  nextFile,
+                                  battleId,
+                                  testBattleDataParseResult.data,
+                                );
+                              });
+                            }
+                          }
+
                           battleDataHandler(
                             bodyParseResult.data,
                             endpoint ?? 'unknownEndpoint',
