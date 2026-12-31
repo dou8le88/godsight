@@ -8,6 +8,7 @@ import { BattleActionHelper } from './battleactionhelper';
 import { assertNotNull, assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
 import { GodsightBattleSnapshot } from './battlesnapshot';
+import { GameElement } from '../../gbf/battletypes/scenariodata/mechanics/element';
 
 export class DamageAction extends BattleAction {
   public actionType: ActionType = ActionType.DAMAGE_DEALT;
@@ -41,22 +42,27 @@ export class DamageAction extends BattleAction {
         // Currently we have no way to associate a source character with this damage and
         // have to do it in AbilityAction, along with differentiating Fated Chains.
         this.instances.forEach((instance) => {
-          if (this.endOfTurnDamage) {
-            update['generalStats']['dotDamage'] += instance['value'];
-          } else {
-            update['generalStats']['skillDamage'][instance['element']] +=
-              instance['value'];
-            if (this.beforeBossTurn) {
-              update['beforeBossTurnStats']['skillDamage'][
-                instance['element']
-              ] += instance['value'];
-            }
-            if (instance['value'] > 0) {
-              update['generalStats']['hitCount'] += 1;
-              update['generalStats']['skillHits'] += 1;
+          if (
+            instance['value'] > 0 &&
+            instance['element'] !== GameElement.HEALING
+          ) {
+            if (this.endOfTurnDamage) {
+              update['generalStats']['dotDamage'] += instance['value'];
+            } else {
+              update['generalStats']['skillDamage'][instance['element']] +=
+                instance['value'];
               if (this.beforeBossTurn) {
-                update['beforeBossTurnStats']['hitCount'] += 1;
-                update['beforeBossTurnStats']['skillHits'] += 1;
+                update['beforeBossTurnStats']['skillDamage'][
+                  instance['element']
+                ] += instance['value'];
+              }
+              if (instance['value'] > 0) {
+                update['generalStats']['hitCount'] += 1;
+                update['generalStats']['skillHits'] += 1;
+                if (this.beforeBossTurn) {
+                  update['beforeBossTurnStats']['hitCount'] += 1;
+                  update['beforeBossTurnStats']['skillHits'] += 1;
+                }
               }
             }
           }
@@ -65,17 +71,20 @@ export class DamageAction extends BattleAction {
       case Actor.PLAYER:
         // Boss "skill damage" can occur in certain raids like Macutanmacar or Esoteric Mastery Trial.
         this.instances.forEach((instance) => {
-          update['generalStats']['damageTaken'][instance['element']] +=
-            instance['value'];
-          update['characterStats'][instance['receiverIndex']]['damageTaken'][
-            instance['element']
-          ] += instance['value'];
-          if (this.beforeBossTurn) {
-            update['beforeBossTurnStats']['damageTaken'][instance['element']] +=
+          if (instance['value'] > 0) {
+            update['generalStats']['damageTaken'][instance['element']] +=
               instance['value'];
-            update['characterBeforeBossTurnStats'][instance['receiverIndex']][
-              'damageTaken'
-            ][instance['element']] += instance['value'];
+            update['characterStats'][instance['receiverIndex']]['damageTaken'][
+              instance['element']
+            ] += instance['value'];
+            if (this.beforeBossTurn) {
+              update['beforeBossTurnStats']['damageTaken'][
+                instance['element']
+              ] += instance['value'];
+              update['characterBeforeBossTurnStats'][instance['receiverIndex']][
+                'damageTaken'
+              ][instance['element']] += instance['value'];
+            }
           }
         });
         break;

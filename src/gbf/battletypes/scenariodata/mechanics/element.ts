@@ -9,6 +9,7 @@ export enum PrettyElementName {
   LIGHT = 'Light',
   DARK = 'Dark',
   DESTRUCTION = 'Destruction',
+  HEALING = 'Heal',
 }
 
 export const GameElement = {
@@ -20,6 +21,7 @@ export const GameElement = {
   LIGHT: 5,
   DARK: 6,
   DESTRUCTION: 98,
+  HEALING: 99,
 } as const;
 
 export type NumericGameElement = (typeof GameElement)[keyof typeof GameElement];
@@ -70,10 +72,15 @@ const elementColorMapping: Record<NumericGameElement, string> = {
   [GameElement.LIGHT]: '#F5BD32',
   [GameElement.DARK]: '#B486DC',
   [GameElement.DESTRUCTION]: '#8BFBFE',
+  [GameElement.HEALING]: '#20b728',
 };
 
 export class GameElementHelper {
   static getAllElements(): NumericGameElement[] {
+    return Object.values(GameElement).filter((e) => e != GameElement.HEALING);
+  }
+
+  static getAllElementsIncludingHealing(): NumericGameElement[] {
     return Object.values(GameElement);
   }
 

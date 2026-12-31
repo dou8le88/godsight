@@ -8,6 +8,7 @@ import { BattleActionHelper } from './battleactionhelper';
 import { assertNotNull, assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
 import { GodsightBattleSnapshot } from './battlesnapshot';
+import { GameElement } from '../../gbf/battletypes/scenariodata/mechanics/element';
 
 export class NormalAttackAction extends BattleAction {
   public actionType: ActionType = ActionType.NORMAL_ATTACK;
@@ -40,51 +41,59 @@ export class NormalAttackAction extends BattleAction {
     switch (this.source) {
       case Actor.PLAYER:
         this.damageInstances.forEach((instance) => {
-          const attackerIndex = this.attackerIndex;
-          update['generalStats']['normalAttackDamage'][instance['element']] +=
-            instance['value'];
-          update['characterStats'][attackerIndex]['normalAttackDamage'][
-            instance['element']
-          ] += instance['value'];
-          if (this.beforeBossTurn) {
-            update['beforeBossTurnStats']['normalAttackDamage'][
+          if (
+            instance['value'] > 0 &&
+            instance['element'] !== GameElement.HEALING
+          ) {
+            const attackerIndex = this.attackerIndex;
+            update['generalStats']['normalAttackDamage'][instance['element']] +=
+              instance['value'];
+            update['characterStats'][attackerIndex]['normalAttackDamage'][
               instance['element']
             ] += instance['value'];
-            update['characterBeforeBossTurnStats'][attackerIndex][
-              'normalAttackDamage'
-            ][instance['element']] += instance['value'];
-          }
-          if (instance['value'] > 0) {
-            update['generalStats']['hitCount'] += 1;
-            update['generalStats']['normalAttackHits'] += 1;
-            update['characterStats'][attackerIndex]['hitCount'] += 1;
-            update['characterStats'][attackerIndex]['normalAttackHits'] += 1;
             if (this.beforeBossTurn) {
-              update['beforeBossTurnStats']['hitCount'] += 1;
-              update['beforeBossTurnStats']['normalAttackHits'] += 1;
+              update['beforeBossTurnStats']['normalAttackDamage'][
+                instance['element']
+              ] += instance['value'];
               update['characterBeforeBossTurnStats'][attackerIndex][
-                'hitCount'
-              ] += 1;
-              update['characterBeforeBossTurnStats'][attackerIndex][
-                'normalAttackHits'
-              ] += 1;
+                'normalAttackDamage'
+              ][instance['element']] += instance['value'];
+            }
+            if (instance['value'] > 0) {
+              update['generalStats']['hitCount'] += 1;
+              update['generalStats']['normalAttackHits'] += 1;
+              update['characterStats'][attackerIndex]['hitCount'] += 1;
+              update['characterStats'][attackerIndex]['normalAttackHits'] += 1;
+              if (this.beforeBossTurn) {
+                update['beforeBossTurnStats']['hitCount'] += 1;
+                update['beforeBossTurnStats']['normalAttackHits'] += 1;
+                update['characterBeforeBossTurnStats'][attackerIndex][
+                  'hitCount'
+                ] += 1;
+                update['characterBeforeBossTurnStats'][attackerIndex][
+                  'normalAttackHits'
+                ] += 1;
+              }
             }
           }
         });
         break;
       case Actor.BOSS:
         this.damageInstances.forEach((instance) => {
-          update['generalStats']['damageTaken'][instance['element']] +=
-            instance['value'];
-          update['characterStats'][instance['receiverIndex']]['damageTaken'][
-            instance['element']
-          ] += instance['value'];
-          if (this.beforeBossTurn) {
-            update['beforeBossTurnStats']['damageTaken'][instance['element']] +=
+          if (instance['value'] > 0) {
+            update['generalStats']['damageTaken'][instance['element']] +=
               instance['value'];
-            update['characterBeforeBossTurnStats'][instance['receiverIndex']][
-              'damageTaken'
-            ][instance['element']] += instance['value'];
+            update['characterStats'][instance['receiverIndex']]['damageTaken'][
+              instance['element']
+            ] += instance['value'];
+            if (this.beforeBossTurn) {
+              update['beforeBossTurnStats']['damageTaken'][
+                instance['element']
+              ] += instance['value'];
+              update['characterBeforeBossTurnStats'][instance['receiverIndex']][
+                'damageTaken'
+              ][instance['element']] += instance['value'];
+            }
           }
         });
         break;

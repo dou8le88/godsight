@@ -8,7 +8,10 @@ import { JSX } from 'react/jsx-runtime';
 import { BattleActionHelper } from './battleactionhelper';
 import { assertNotNull, assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
-import { GameElementHelper } from '../../gbf/battletypes/scenariodata/mechanics/element';
+import {
+  GameElement,
+  GameElementHelper,
+} from '../../gbf/battletypes/scenariodata/mechanics/element';
 import { GodsightBattleSnapshot } from './battlesnapshot';
 
 export class ChargedAttackAction extends BattleAction {
@@ -52,34 +55,39 @@ export class ChargedAttackAction extends BattleAction {
     const update = StatsUpdateHelper.getEmptyStatsUpdate(this.partySize);
     if (this.target == Actor.BOSS) {
       this.damageTotals.forEach((instance) => {
-        update['generalStats']['chargedAttackDamage'][instance['element']] +=
-          instance['value'];
-        update['characterStats'][this.attackerIndex]['chargedAttackDamage'][
-          instance['element']
-        ] += instance['value'];
-        if (this.beforeBossTurn) {
-          update['beforeBossTurnStats']['chargedAttackDamage'][
+        if (
+          instance['value'] > 0 &&
+          instance['element'] !== GameElement.HEALING
+        ) {
+          update['generalStats']['chargedAttackDamage'][instance['element']] +=
+            instance['value'];
+          update['characterStats'][this.attackerIndex]['chargedAttackDamage'][
             instance['element']
           ] += instance['value'];
-          update['characterBeforeBossTurnStats'][this.attackerIndex][
-            'chargedAttackDamage'
-          ][instance['element']] += instance['value'];
-        }
-        if (instance['value'] > 0) {
-          update['generalStats']['hitCount'] += 1;
-          update['generalStats']['chargedAttackHits'] += 1;
-          update['characterStats'][this.attackerIndex]['hitCount'] += 1;
-          update['characterStats'][this.attackerIndex]['chargedAttackHits'] +=
-            1;
           if (this.beforeBossTurn) {
-            update['beforeBossTurnStats']['hitCount'] += 1;
+            update['beforeBossTurnStats']['chargedAttackDamage'][
+              instance['element']
+            ] += instance['value'];
             update['characterBeforeBossTurnStats'][this.attackerIndex][
-              'hitCount'
-            ] += 1;
-            update['beforeBossTurnStats']['chargedAttackHits'] += 1;
-            update['characterBeforeBossTurnStats'][this.attackerIndex][
-              'chargedAttackHits'
-            ] += 1;
+              'chargedAttackDamage'
+            ][instance['element']] += instance['value'];
+          }
+          if (instance['value'] > 0) {
+            update['generalStats']['hitCount'] += 1;
+            update['generalStats']['chargedAttackHits'] += 1;
+            update['characterStats'][this.attackerIndex]['hitCount'] += 1;
+            update['characterStats'][this.attackerIndex]['chargedAttackHits'] +=
+              1;
+            if (this.beforeBossTurn) {
+              update['beforeBossTurnStats']['hitCount'] += 1;
+              update['characterBeforeBossTurnStats'][this.attackerIndex][
+                'hitCount'
+              ] += 1;
+              update['beforeBossTurnStats']['chargedAttackHits'] += 1;
+              update['characterBeforeBossTurnStats'][this.attackerIndex][
+                'chargedAttackHits'
+              ] += 1;
+            }
           }
         }
       });

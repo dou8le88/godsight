@@ -18,6 +18,7 @@ export const ChargeAttackDamageInstance = z.object({
       z.literal('7'),
       z.literal('8'),
       z.literal('9'),
+      z.literal('-'),
     ]),
   ),
   'attr': GameElementSchema,

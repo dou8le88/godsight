@@ -38,6 +38,16 @@ export class StatsUpdateHelper {
     return damageByElement;
   }
 
+  static getEmptyElementValuesIncludingHealing(): DamageByElement {
+    const damageByElement: DamageByElement = {};
+
+    GameElementHelper.getAllElementsIncludingHealing().forEach((element) => {
+      damageByElement[element] = 0;
+    });
+
+    return damageByElement;
+  }
+
   static getEmptyStats(): Stats {
     return {
       'hitCount': 0,

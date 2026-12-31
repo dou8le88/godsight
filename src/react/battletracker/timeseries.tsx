@@ -46,6 +46,7 @@ interface ByElementChartData {
   [GameElement.LIGHT]: number;
   [GameElement.DARK]: number;
   [GameElement.DESTRUCTION]: number;
+  [GameElement.HEALING]: number;
 }
 
 interface ByCharacterChartData {

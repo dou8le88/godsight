@@ -7,7 +7,10 @@ import { StatsUpdate, StatsUpdateHelper } from './stats';
 import { BattleActionHelper } from './battleactionhelper';
 import { assertNotNull, assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
-import { GameElementHelper } from '../../gbf/battletypes/scenariodata/mechanics/element';
+import {
+  GameElement,
+  GameElementHelper,
+} from '../../gbf/battletypes/scenariodata/mechanics/element';
 import { AbilityAction } from './abilityaction';
 import { GodsightBattleSnapshot } from './battlesnapshot';
 import { Actor } from '../../gbf/battletypes/scenariodata/mechanics/actor';
@@ -65,20 +68,23 @@ export class SummonAction extends BattleAction {
     const summonSourceIndex = this.lyriaIndex != -1 ? this.lyriaIndex : 0;
 
     this.damageInstances.forEach((instance) => {
-      update['generalStats']['otherDamage'][instance['element']] +=
-        instance['value'];
-      update['characterStats'][summonSourceIndex]['otherDamage'][
-        instance['element']
-      ] += instance['value'];
-      if (this.beforeBossTurn) {
-        update['beforeBossTurnStats']['otherDamage'][instance['element']] +=
+      if (
+        instance['value'] > 0 &&
+        instance['element'] !== GameElement.HEALING
+      ) {
+        update['generalStats']['otherDamage'][instance['element']] +=
           instance['value'];
-        update['characterBeforeBossTurnStats'][summonSourceIndex][
-          'otherDamage'
-        ][instance['element']] += instance['value'];
-      }
+        update['characterStats'][summonSourceIndex]['otherDamage'][
+          instance['element']
+        ] += instance['value'];
+        if (this.beforeBossTurn) {
+          update['beforeBossTurnStats']['otherDamage'][instance['element']] +=
+            instance['value'];
+          update['characterBeforeBossTurnStats'][summonSourceIndex][
+            'otherDamage'
+          ][instance['element']] += instance['value'];
+        }
 
-      if (instance['value'] > 0) {
         update['generalStats']['hitCount'] += 1;
         update['generalStats']['otherHits'] += 1;
         update['characterStats'][summonSourceIndex]['hitCount'] += 1;
@@ -99,7 +105,10 @@ export class SummonAction extends BattleAction {
     const maybeHitCountOverride = this.trueSummonHitCount;
     if (
       maybeHitCountOverride !== undefined &&
-      maybeHitCountOverride > update['generalStats']['hitCount']
+      maybeHitCountOverride > update['generalStats']['hitCount'] &&
+      this.damageInstances.some(
+        (i) => i['value'] > 0 && i['element'] !== GameElement.HEALING,
+      )
     ) {
       update['generalStats']['hitCount'] = maybeHitCountOverride;
       update['generalStats']['otherHits'] = maybeHitCountOverride;

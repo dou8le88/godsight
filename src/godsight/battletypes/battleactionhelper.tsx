@@ -80,30 +80,32 @@ export class BattleActionHelper {
     return entireFormation[position];
   }
 
-  // matching elements in styles.css
-  private static elementToColorMap: Record<NumericGameElement, string> = {
-    [GameElement.NULL_PLAIN]: 'white',
-    [GameElement.FIRE]: '#D56254',
-    [GameElement.WATER]: '#4EB6FB',
-    [GameElement.EARTH]: '#A27241',
-    [GameElement.WIND]: '#56A435',
-    [GameElement.LIGHT]: '#F5BD32',
-    [GameElement.DARK]: '#B486DC',
-    [GameElement.DESTRUCTION]: '#8BFBFE',
-  };
-
   static getDamageInstanceJsx(
-    damageInstances: DamageInstance[],
+    sourceDamageInstances: DamageInstance[],
     damageDisplay: DamageDisplay,
     maybeHitCountOverride?: number,
   ): JSX.Element {
+    // Fix positive healing "damage".
+    const damageInstances = sourceDamageInstances.map((instance) => {
+      const newInstance = {
+        ...instance,
+      };
+      if (
+        newInstance['value'] > 0 &&
+        newInstance['element'] === GameElement.HEALING
+      ) {
+        newInstance['value'] *= -1;
+      }
+      return newInstance;
+    });
+
     const damageInstancesByRecipient =
       this.getDamageInstancesGroupedByRecipient(damageInstances);
     const onlyRealDamageInstancesByRecipient: Record<string, DamageInstance[]> =
       {};
     Object.keys(damageInstancesByRecipient).forEach((key) => {
       const instances = damageInstancesByRecipient[key];
-      const nonZeroInstances = instances.filter((i) => i['value'] > 0);
+      const nonZeroInstances = instances.filter((i) => i['value'] != 0);
       if (nonZeroInstances.length == 0) {
         nonZeroInstances.push(instances[0]);
       }
@@ -113,7 +115,7 @@ export class BattleActionHelper {
     const totalDamageByRecipient: Record<string, number> = {};
     Object.keys(onlyRealDamageInstancesByRecipient).forEach((recipient) => {
       damageByElementByRecipient[recipient] =
-        StatsUpdateHelper.getEmptyElementValues();
+        StatsUpdateHelper.getEmptyElementValuesIncludingHealing();
       totalDamageByRecipient[recipient] = 0;
       onlyRealDamageInstancesByRecipient[recipient].forEach((instance) => {
         damageByElementByRecipient[recipient][instance['element']] +=
@@ -126,7 +128,7 @@ export class BattleActionHelper {
       const elementDamage: { damage: number; element: NumericGameElement }[] =
         [];
       Object.keys(damageByElementByRecipient[recipient]).forEach((element) => {
-        if (damageByElementByRecipient[recipient][element] > 0) {
+        if (damageByElementByRecipient[recipient][element] != 0) {
           elementDamage.push({
             damage: damageByElementByRecipient[recipient][element],
             element: GameElementHelper.getNumericGameElement(element),
@@ -137,7 +139,7 @@ export class BattleActionHelper {
       let boundary = 0;
       colorGradientByRecipient[recipient] = elementDamage
         .map((eltDmg) => {
-          const color = this.elementToColorMap[eltDmg.element];
+          const color = GameElementHelper.getElementColor(eltDmg.element);
           const percent =
             (eltDmg.damage / totalDamageByRecipient[recipient]) * 100;
           const midpoint = boundary + percent / 2;
@@ -179,7 +181,9 @@ export class BattleActionHelper {
                       {maybeHitCountOverride
                         ? maybeHitCountOverride
                         : onlyRealDamageInstancesByRecipient[recipient].filter(
-                            (i) => i['value'] > 0,
+                            (i) =>
+                              i['value'] > 0 &&
+                              i['element'] !== GameElement.HEALING,
                           ).length}
                       )
                     </>
@@ -256,7 +260,7 @@ export class BattleActionHelper {
                       .length > 1 ? (
                       <>
                         {onlyRealDamageInstancesByRecipient[recipient]
-                          .filter((instance) => instance['value'] > 0)
+                          .filter((instance) => instance['value'] != 0)
                           .every(
                             (i) =>
                               i['element'] ==
@@ -299,7 +303,9 @@ export class BattleActionHelper {
                     {maybeHitCountOverride
                       ? maybeHitCountOverride
                       : onlyRealDamageInstancesByRecipient[recipient].filter(
-                          (i) => i['value'] > 0,
+                          (i) =>
+                            i['value'] > 0 &&
+                            i['element'] !== GameElement.HEALING,
                         ).length}
                     )
                   </>
@@ -342,7 +348,7 @@ export class BattleActionHelper {
                     maybeHitCountOverride > 1) ? (
                     <>
                       {onlyRealDamageInstancesByRecipient[recipient]
-                        .filter((instance) => instance['value'] > 0)
+                        .filter((instance) => instance['value'] != 0)
                         .every(
                           (i) =>
                             i['element'] ==
@@ -379,7 +385,9 @@ export class BattleActionHelper {
                       {maybeHitCountOverride
                         ? maybeHitCountOverride
                         : onlyRealDamageInstancesByRecipient[recipient].filter(
-                            (i) => i['value'] > 0,
+                            (i) =>
+                              i['value'] > 0 &&
+                              i['element'] !== GameElement.HEALING,
                           ).length}
                       )
                     </>
@@ -475,7 +483,8 @@ export class BattleActionHelper {
     statusUrlOverride?: string,
   ): JSX.Element {
     const icon = status.icon || '';
-    const stacksOrDuration = StatusIconParser.getStatusStacksOrDurationFromIcon(icon);
+    const stacksOrDuration =
+      StatusIconParser.getStatusStacksOrDurationFromIcon(icon);
 
     return (
       <span

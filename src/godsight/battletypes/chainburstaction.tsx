@@ -7,6 +7,8 @@ import { BattleActionHelper } from './battleactionhelper';
 import { assertNotNull, assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
 import { GodsightBattleSnapshot } from './battlesnapshot';
+import { BattleActionParser } from './battleactionparser';
+import { GameElement } from '../../gbf/battletypes/scenariodata/mechanics/element';
 
 export class ChainBurstAction extends BattleAction {
   public actionType: ActionType = ActionType.CHAIN_BURST;
@@ -51,28 +53,33 @@ export class ChainBurstAction extends BattleAction {
       );
 
     this.damageInstances.forEach((instance) => {
-      update['generalStats']['otherDamage'][instance['element']] +=
-        instance['value'];
-      // Chain burst is considered "MC's" damage by the game.
-      update['characterStats'][0]['otherDamage'][instance['element']] +=
-        instance['value'];
-      if (this.beforeBossTurn) {
-        update['beforeBossTurnStats']['otherDamage'][instance['element']] +=
+      if (
+        instance['value'] > 0 &&
+        instance['element'] !== GameElement.HEALING
+      ) {
+        update['generalStats']['otherDamage'][instance['element']] +=
           instance['value'];
-        update['characterBeforeBossTurnStats'][0]['otherDamage'][
-          instance['element']
-        ] += instance['value'];
-      }
-      if (instance['value'] > 0) {
-        update['generalStats']['hitCount'] += 1;
-        update['generalStats']['otherHits'] += 1;
-        update['characterStats'][0]['hitCount'] += 1;
-        update['characterStats'][0]['otherHits'] += 1;
+        // Chain burst is considered "MC's" damage by the game.
+        update['characterStats'][0]['otherDamage'][instance['element']] +=
+          instance['value'];
         if (this.beforeBossTurn) {
-          update['beforeBossTurnStats']['hitCount'] += 1;
-          update['beforeBossTurnStats']['otherHits'] += 1;
-          update['characterBeforeBossTurnStats'][0]['hitCount'] += 1;
-          update['characterBeforeBossTurnStats'][0]['otherHits'] += 1;
+          update['beforeBossTurnStats']['otherDamage'][instance['element']] +=
+            instance['value'];
+          update['characterBeforeBossTurnStats'][0]['otherDamage'][
+            instance['element']
+          ] += instance['value'];
+        }
+        if (instance['value'] > 0) {
+          update['generalStats']['hitCount'] += 1;
+          update['generalStats']['otherHits'] += 1;
+          update['characterStats'][0]['hitCount'] += 1;
+          update['characterStats'][0]['otherHits'] += 1;
+          if (this.beforeBossTurn) {
+            update['beforeBossTurnStats']['hitCount'] += 1;
+            update['beforeBossTurnStats']['otherHits'] += 1;
+            update['characterBeforeBossTurnStats'][0]['hitCount'] += 1;
+            update['characterBeforeBossTurnStats'][0]['otherHits'] += 1;
+          }
         }
       }
     });

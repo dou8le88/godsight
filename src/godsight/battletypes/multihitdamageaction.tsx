@@ -8,6 +8,7 @@ import { BattleActionHelper } from './battleactionhelper';
 import { assertNotNull, assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
 import { GodsightBattleSnapshot } from './battlesnapshot';
+import { GameElement } from '../../gbf/battletypes/scenariodata/mechanics/element';
 
 export class MultihitDamageAction extends BattleAction {
   public actionType: ActionType = ActionType.DAMAGE_DEALT_MULTIHIT;
@@ -44,18 +45,24 @@ export class MultihitDamageAction extends BattleAction {
           // other damage types directly associate their damage with their commands.
           // Chain Bursts appear to be the only exception, but we handle those commands specially
           // so we never end up with a DamageAction for a chain burst damage instance.
-          update['generalStats']['skillDamage'][instance['element']] +=
-            instance['value'];
-          if (this.beforeBossTurn) {
-            update['beforeBossTurnStats']['skillDamage'][instance['element']] +=
+          if (
+            instance['value'] > 0 &&
+            instance['element'] !== GameElement.HEALING
+          ) {
+            update['generalStats']['skillDamage'][instance['element']] +=
               instance['value'];
-          }
-          if (instance['value'] > 0) {
-            update['generalStats']['hitCount'] += 1;
-            update['generalStats']['skillHits'] += 1;
             if (this.beforeBossTurn) {
-              update['beforeBossTurnStats']['hitCount'] += 1;
-              update['beforeBossTurnStats']['skillHits'] += 1;
+              update['beforeBossTurnStats']['skillDamage'][
+                instance['element']
+              ] += instance['value'];
+            }
+            if (instance['value'] > 0) {
+              update['generalStats']['hitCount'] += 1;
+              update['generalStats']['skillHits'] += 1;
+              if (this.beforeBossTurn) {
+                update['beforeBossTurnStats']['hitCount'] += 1;
+                update['beforeBossTurnStats']['skillHits'] += 1;
+              }
             }
           }
         });
@@ -63,17 +70,20 @@ export class MultihitDamageAction extends BattleAction {
       case Actor.PLAYER:
         // Boss "skill damage" can occur in certain raids like Macutanmacar or Esoteric Mastery Trial.
         this.hits.forEach((instance) => {
-          update['generalStats']['damageTaken'][instance['element']] +=
-            instance['value'];
-          update['characterStats'][instance['receiverIndex']]['damageTaken'][
-            instance['element']
-          ] += instance['value'];
-          if (this.beforeBossTurn) {
-            update['beforeBossTurnStats']['damageTaken'][instance['element']] +=
+          if (instance['value'] > 0) {
+            update['generalStats']['damageTaken'][instance['element']] +=
               instance['value'];
-            update['characterBeforeBossTurnStats'][instance['receiverIndex']][
-              'damageTaken'
-            ][instance['element']] += instance['value'];
+            update['characterStats'][instance['receiverIndex']]['damageTaken'][
+              instance['element']
+            ] += instance['value'];
+            if (this.beforeBossTurn) {
+              update['beforeBossTurnStats']['damageTaken'][
+                instance['element']
+              ] += instance['value'];
+              update['characterBeforeBossTurnStats'][instance['receiverIndex']][
+                'damageTaken'
+              ][instance['element']] += instance['value'];
+            }
           }
         });
         break;
