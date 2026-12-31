@@ -10,6 +10,7 @@ import { GodsightSettings } from '../settings/godsightsettings';
 import { GameElementHelper } from '../../gbf/battletypes/scenariodata/mechanics/element';
 import { AbilityAction } from './abilityaction';
 import { GodsightBattleSnapshot } from './battlesnapshot';
+import { Actor } from '../../gbf/battletypes/scenariodata/mechanics/actor';
 
 export class SummonAction extends BattleAction {
   public actionType: ActionType = ActionType.CALLED_SUMMON;
@@ -122,7 +123,7 @@ export class SummonAction extends BattleAction {
     // In the former case, we want to correct the damage dealt to attribute it to MC/Lyria.
     // In the latter case, the Ability subaction does that for us.
     const abilitySubactionUpdates = this.subactions
-      .filter((a) => a instanceof AbilityAction)
+      .filter((a) => a instanceof AbilityAction && a.actor != Actor.BOSS)
       .map((a) => a.getStats());
 
     const mergedAbilitySubactionUpdates = abilitySubactionUpdates.reduce(
@@ -131,7 +132,7 @@ export class SummonAction extends BattleAction {
     );
 
     const nonAbilitySubactionUpdates = this.subactions
-      .filter((a) => !(a instanceof AbilityAction))
+      .filter((a) => !(a instanceof AbilityAction) || a.actor == Actor.BOSS)
       .map((a) => a.getStats());
 
     const mergedNonAbilitySubactionUpdates = nonAbilitySubactionUpdates.reduce(
