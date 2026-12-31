@@ -35,87 +35,87 @@ import { WindowEffectScenarioData } from './scenariodata/windoweffectscenariodat
 import { WonBattleScenarioData } from './scenariodata/wonbattlescenariodata';
 import { ModeBarChangedScenarioData } from './scenariodata/modebarchangedscenariodata';
 
-const _BackgroundChangeScenarioData = z.object({
+const _BackgroundChangeScenarioData = z.looseObject({
   'cmd': z.literal(ScenarioCommand._BACKGROUND_CHANGE),
 });
 
-const _BgmScenarioData = z.object({
+const _BgmScenarioData = z.looseObject({
   'cmd': z.literal(ScenarioCommand._BGM),
 });
 
-const _ConditionScenarioData = z.object({
+const _ConditionScenarioData = z.looseObject({
   'cmd': z.literal(ScenarioCommand._CONDITION),
 });
 
-const _DropScenarioData = z.object({
+const _DropScenarioData = z.looseObject({
   'cmd': z.literal(ScenarioCommand._DROP),
 });
 
-const _TemporaryItemScenarioData = z.object({
+const _TemporaryItemScenarioData = z.looseObject({
   'cmd': z.literal(ScenarioCommand._EVENT_POTIONS_CHANGED),
 });
 
-const _GroupGaugeScenarioData = z.object({
+const _GroupGaugeScenarioData = z.looseObject({
   'cmd': z.literal(ScenarioCommand._GROUP_GAUGE),
 });
 
-const _InformationScenarioData = z.object({
+const _InformationScenarioData = z.looseObject({
   'cmd': z.literal(ScenarioCommand._INFORMATION),
 });
 
-const _LineMessageScenarioData = z.object({
+const _LineMessageScenarioData = z.looseObject({
   'cmd': z.literal(ScenarioCommand._LINE_MESSAGE),
 });
 
-const _LoseScenarioData = z.object({
+const _LoseScenarioData = z.looseObject({
   'cmd': z.literal(ScenarioCommand._LOSE),
 });
 
-const _MotionScenarioData = z.object({
+const _MotionScenarioData = z.looseObject({
   'cmd': z.literal(ScenarioCommand._MOTION),
 });
 
-const _MotionLinkScenarioData = z.object({
+const _MotionLinkScenarioData = z.looseObject({
   'cmd': z.literal(ScenarioCommand._MOTION_LINK),
 });
 
-const _NormalAttackStartScenarioData = z.object({
+const _NormalAttackStartScenarioData = z.looseObject({
   'cmd': z.literal(ScenarioCommand.NORMAL_ATTACK_START),
 });
 
-const _NormalAttackEndScenarioData = z.object({
+const _NormalAttackEndScenarioData = z.looseObject({
   'cmd': z.literal(ScenarioCommand.NORMAL_ATTACK_END),
 });
 
-const _OneshotKillScenarioData = z.object({
+const _OneshotKillScenarioData = z.looseObject({
   'cmd': z.literal(ScenarioCommand._ONESHOT_KILL),
 });
 
-const _ResurrectionAvailableScenarioData = z.object({
+const _ResurrectionAvailableScenarioData = z.looseObject({
   'cmd': z.literal(ScenarioCommand._RESURRECTION_AVAILABLE),
 });
 
-const _RevivalScoreCountSCenarioData = z.object({
+const _RevivalScoreCountSCenarioData = z.looseObject({
   'cmd': z.literal(ScenarioCommand._REVIVAL_SCORE_COUNT),
 });
 
-const _SpecialChangeScenarioData = z.object({
+const _SpecialChangeScenarioData = z.looseObject({
   'cmd': z.literal(ScenarioCommand._SPECIAL_CHANGE),
 });
 
-const _SummonCutinScenarioData = z.object({
+const _SummonCutinScenarioData = z.looseObject({
   'cmd': z.literal(ScenarioCommand._SUMMON_CUTIN),
 });
 
-const _UniqueGaugeScenarioData = z.object({
+const _UniqueGaugeScenarioData = z.looseObject({
   'cmd': z.literal(ScenarioCommand._UNIQUE_GAUGE),
 });
 
-const _VoiceScenarioData = z.object({
+const _VoiceScenarioData = z.looseObject({
   'cmd': z.literal(ScenarioCommand._VOICE),
 });
 
-const _WaitScenarioData = z.object({
+const _WaitScenarioData = z.looseObject({
   'cmd': z.literal(ScenarioCommand._WAIT),
 });
 

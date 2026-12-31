@@ -593,7 +593,7 @@ export default function GodsightPanel() {
                             endpoint,
                             nextFile,
                             battleId,
-                            testBattleDataParseResult.data,
+                            content,
                           );
                         });
                       }
@@ -645,7 +645,7 @@ export default function GodsightPanel() {
                         endpoint,
                         nextFile,
                         testDataParseResult.data['raid_id'],
-                        testDataParseResult.data,
+                        content,
                       );
                     }
                   }
@@ -740,7 +740,7 @@ export default function GodsightPanel() {
                                   endpoint ?? 'unknownEndpoint.json',
                                   nextFile,
                                   battleId,
-                                  testBattleDataParseResult.data,
+                                  content,
                                 );
                               });
                             }

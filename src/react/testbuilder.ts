@@ -11,7 +11,7 @@ export class TestBuilder {
   ) {
     const blob = new Blob(
       [
-        `export default {"endpoint": ${JSON.stringify(endpoint)}, "data": ${JSON.stringify(JSON.stringify(data))}};`,
+        `export default {"endpoint": ${JSON.stringify(endpoint)}, "data": ${JSON.stringify(data)}};`,
       ],
       {
         'type': 'application/octet-stream',
