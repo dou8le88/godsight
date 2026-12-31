@@ -101,7 +101,9 @@ export class ChainBurstAction extends BattleAction {
         assertNotNull(
           json['battleState'] as GodsightBattleSnapshot | undefined,
         ),
-        assertNotNullOrUndefined(json['subactions'] as BattleAction[]),
+        (json['subactions'] as Record<string, unknown>[]).map((action) => {
+          return BattleActionParser.fromJSON(action);
+        }) as BattleAction[],
       );
     } else {
       console.error(`ChainBurstAction.fromJSON called on ${json}`);
