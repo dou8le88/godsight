@@ -34,10 +34,13 @@ import { SummonScenarioData } from './scenariodata/summonscenariodata';
 import { TurnChangeScenarioData } from './scenariodata/turnchangescenariodata';
 import { WindowEffectScenarioData } from './scenariodata/windoweffectscenariodata';
 import { WonBattleScenarioData } from './scenariodata/wonbattlescenariodata';
+import { BacklineDeathScenarioData } from './scenariodata/backlinedeathscenariodata';
+import { ModeBarChangedScenarioData } from './scenariodata/modebarchangedscenariodata';
 
 export const TypedScenarioData = z.discriminatedUnion('cmd', [
   AbilityScenarioData,
   AttackPhaseTurnScenarioData,
+  BacklineDeathScenarioData,
   BacklineStatusScenarioData,
   BattleLogScenarioData,
   BossSpecialAttackScenarioData,
@@ -55,6 +58,7 @@ export const TypedScenarioData = z.discriminatedUnion('cmd', [
   HPChangedScenarioData,
   ImageChangeScenarioData,
   MessageScenarioData,
+  ModeBarChangedScenarioData,
   MultihitDamageScenarioData,
   NormalAttackScenarioData,
   OmenCancelScenarioData,

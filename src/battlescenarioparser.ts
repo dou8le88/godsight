@@ -126,6 +126,7 @@ import { BattleDataHelper } from './godsight/battletypes/battledatahelper';
 import { GodsightOmen } from './godsight/battletypes/omen';
 import { ModeBarChangedScenarioData } from './gbf/battletypes/scenariodata/modebarchangedscenariodata';
 import { FatedChainGaugeAction } from './godsight/battletypes/fatedchaingaugeaction';
+import { BacklineDeathScenarioData } from './gbf/battletypes/scenariodata/backlinedeathscenariodata';
 
 export class BattleScenarioParser {
   constructor(private settings: GodsightSettings) {}
@@ -459,9 +460,6 @@ export class BattleScenarioParser {
                   deathScenario['pos'],
                 ),
                 !isBossAttackPhase,
-                typeof deathScenario['index'] === 'number'
-                  ? deathScenario['index']
-                  : null,
                 BattleDataHelper.getCurrentBattleState(godsightBattleData),
               ),
             );
@@ -2192,6 +2190,43 @@ export class BattleScenarioParser {
             } else {
               console.warn(
                 `ModeBarChangedScenario for nonexistent boss at pos ${modeBarChangedScenario['pos']}`,
+              );
+            }
+          }
+          break;
+        }
+
+        case ScenarioCommand.BACKLINE_DEATH: {
+          const backlineDeathParseResult =
+            BacklineDeathScenarioData.safeParse(scenario);
+          if (!backlineDeathParseResult.success) {
+            console.error(
+              'Error parsing BacklineDeathScenario\n',
+              z.prettifyError(backlineDeathParseResult.error),
+            );
+          } else {
+            const backlineDeathScenario = backlineDeathParseResult.data;
+
+            if (backlineDeathScenario['to'] == Actor.PLAYER) {
+              const deadCharacter =
+                godsightBattleData['party']['members'][
+                  backlineDeathScenario['index']
+                ];
+              if (deadCharacter && deadCharacter['alive']) {
+                deadCharacter['alive'] = false;
+                deadCharacter['hp'] = 0;
+                actions.push(
+                  new DeathAction(
+                    Actor.PLAYER,
+                    deadCharacter['name'],
+                    !isBossAttackPhase,
+                    BattleDataHelper.getCurrentBattleState(godsightBattleData),
+                  ),
+                );
+              }
+            } else {
+              console.error(
+                `Unexpected actor ${backlineDeathScenario['to']} for BacklineDeathScenario`,
               );
             }
           }

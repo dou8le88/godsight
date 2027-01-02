@@ -3,10 +3,7 @@ import { Actor } from '../../gbf/battletypes/scenariodata/mechanics/actor';
 import { ActionType } from './actiontype';
 import { BattleAction } from './battleaction';
 import { StatsUpdate, StatsUpdateHelper } from './stats';
-import {
-  assertNotNullOrUndefined,
-  assertNotUndefined,
-} from '../../util/assert';
+import { assertNotNull, assertNotNullOrUndefined } from '../../util/assert';
 import { GodsightSettings } from '../settings/godsightsettings';
 import { GodsightBattleSnapshot } from './battlesnapshot';
 
@@ -18,8 +15,7 @@ export class DeathAction extends BattleAction {
     public target: Actor,
     public targetName: string,
     public beforeBossTurn: boolean,
-    public index: number | null,
-    public battleState: GodsightBattleSnapshot,
+    public battleState: GodsightBattleSnapshot | undefined,
   ) {
     super();
   }
@@ -48,8 +44,9 @@ export class DeathAction extends BattleAction {
         assertNotNullOrUndefined(json['target'] as Actor),
         assertNotNullOrUndefined(json['targetName'] as string),
         assertNotNullOrUndefined(json['beforeBossTurn'] as boolean),
-        assertNotUndefined(json['index'] as number | null),
-        assertNotUndefined(json['battleState'] as GodsightBattleSnapshot),
+        assertNotNull(
+          json['battleState'] as GodsightBattleSnapshot | undefined,
+        ),
       );
     } else {
       console.error(`DeathAction.fromJSON called on ${json}`);

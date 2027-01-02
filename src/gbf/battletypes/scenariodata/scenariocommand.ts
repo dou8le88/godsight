@@ -159,6 +159,11 @@ export enum ScenarioCommand {
   MODE_BAR_CHANGED = 'modechange',
 
   /**
+   * Backline blown smoove off
+   */
+  BACKLINE_DEATH = 'die_back',
+
+  /**
    * Sometimes contains useful information about certain actions, such as attacking under the effects of Confusion.
    * Not directly processed but instead used by other actions.
    */

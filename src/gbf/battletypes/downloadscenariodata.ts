@@ -34,6 +34,7 @@ import { TurnChangeScenarioData } from './scenariodata/turnchangescenariodata';
 import { WindowEffectScenarioData } from './scenariodata/windoweffectscenariodata';
 import { WonBattleScenarioData } from './scenariodata/wonbattlescenariodata';
 import { ModeBarChangedScenarioData } from './scenariodata/modebarchangedscenariodata';
+import { BacklineDeathScenarioData } from './scenariodata/backlinedeathscenariodata';
 
 const _BackgroundChangeScenarioData = z.looseObject({
   'cmd': z.literal(ScenarioCommand._BACKGROUND_CHANGE),
@@ -126,6 +127,7 @@ const _EmptyPlaceholderScenarioData = z.object({
 const DownloadScenarioData = z.discriminatedUnion('cmd', [
   AbilityScenarioData,
   AttackPhaseTurnScenarioData,
+  BacklineDeathScenarioData,
   BacklineStatusScenarioData,
   BattleLogScenarioData,
   ChainBurstScenarioData,
